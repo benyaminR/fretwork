@@ -1,10 +1,10 @@
 // Keeps a run going on the audio clock: schedules the metronome's clicks ahead, and tells the screen where the run is
 // (count-in, beat, seconds left) whenever that changes. Pause freezes the timer and the clicks; resume and restart
 // each start a new stretch with its own count-in. Held (while the mic's question is open), it waits, and starts with its
-// count-in once it is let go. A play-along's track starts when each count-in is over, from where the run is in it, and
+// count-in once it is let go. A play-along's backing track starts when each count-in is over, from where the run is in it, and
 // stops with the clicks. Leaving the run (stop, the end step) silences it.
 import { useEffect, useRef, useState } from "react";
-import { audioEngine, type PlayingTrack, type ScheduledSound } from "./audio-engine";
+import { audioEngine, type PlayingBackingTrack, type ScheduledSound } from "./audio-engine";
 import { clicksBefore, lookaheadSeconds } from "./metronome";
 import { countInBeats, positionAt, secondsLeft, type Stretch } from "./run-clock";
 
@@ -20,10 +20,10 @@ export interface RunShown {
   elapsed: number;
 }
 
-/** A play-along's backing track: the bundled asset, and the rate it plays at (the speed). */
-export interface RunTrack {
+/** A play-along's backing track: the bundled asset, and the speed it plays at (1 is the song's own tempo). */
+export interface RunBackingTrack {
   asset: number;
-  rate: number;
+  speed: number;
 }
 
 interface Settings {
@@ -32,7 +32,7 @@ interface Settings {
   metronomeOn: boolean;
   /** Called once, when the timer reaches 0. */
   onTimeUp: () => void;
-  track?: RunTrack;
+  backingTrack?: RunBackingTrack;
   /** Where the run goes on from after a pause, on its clock; where it was paused when not given. */
   resumePoint?: (elapsed: number) => number;
   /** What of the time played the screen shows, in one text. */
@@ -52,7 +52,7 @@ const shownKey = ({ isCountIn, countIn, beat, secondsLeft, elapsed }: RunShown, 
 
 const noElapsedKey = () => "";
 
-export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track, resumePoint = (elapsed) => elapsed, elapsedKey = noElapsedKey, isHeld = false }: Settings) {
+export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, backingTrack, resumePoint = (elapsed) => elapsed, elapsedKey = noElapsedKey, isHeld = false }: Settings) {
   const engine = audioEngine();
   // A stretch starts one lookahead from now, so that its first click is scheduled in time.
   const newStretch = (playedBefore: number): Stretch => ({ startsAt: engine.now() + lookaheadSeconds, playedBefore });
@@ -108,15 +108,15 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
     return () => clearInterval(timer);
   }, [engine, stretch, isPaused, isHeld, isClickOn, bpm, durationSeconds]);
 
-  // The track starts when the stretch's count-in is over, from where the run is in it; pause, restart and leaving stop it.
-  const asset = track?.asset;
-  const rate = track?.rate ?? 1;
+  // The backing track starts when the stretch's count-in is over, from where the run is in it; pause, restart and leaving stop it.
+  const asset = backingTrack?.asset;
+  const speed = backingTrack?.speed ?? 1;
   useEffect(() => {
     if (asset === undefined || isPaused) return;
-    let playing: PlayingTrack | undefined;
+    let playing: PlayingBackingTrack | undefined;
     let isOver = false;
-    // A track that cannot be played leaves the run going on with the click and the chords.
-    engine.startTrack(asset, { at: stretch.startsAt + (countInBeats * 60) / bpm, rate, from: stretch.playedBefore * rate }).then(
+    // A backing track that cannot be played leaves the run going on with the click and the chords.
+    engine.startBackingTrack(asset, { at: stretch.startsAt + (countInBeats * 60) / bpm, speed, from: stretch.playedBefore * speed }).then(
       (started) => {
         if (isOver) started.stop();
         else playing = started;
@@ -127,7 +127,7 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
       isOver = true;
       playing?.stop();
     };
-  }, [engine, asset, rate, stretch, isPaused, bpm]);
+  }, [engine, asset, speed, stretch, isPaused, bpm]);
 
   // Leaving the run silences what is still scheduled.
   useEffect(() => {

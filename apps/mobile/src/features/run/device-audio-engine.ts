@@ -1,5 +1,5 @@
 // The audio engine on the device: one react-native-audio-api AudioContext in a playAndRecord session, resumed
-// after it is made, with the click, the track and the mic all on its clock. In the simulator, the app opened with
+// after it is made, with the click, the backing track and the mic all on its clock. In the simulator, the app opened with
 // `-testMicFile <full path>` hears that sound file instead of the mic.
 import { Settings } from "react-native";
 import { AudioContext, AudioManager, AudioRecorder, type AudioBuffer } from "react-native-audio-api";
@@ -49,14 +49,14 @@ export function deviceAudioEngine(): AudioEngine {
     };
   };
 
-  /** The last track decoded, kept so that resume and restart start on time; only one, as a song takes some 80 MB. */
-  let decoded: { track: number; buffer: Promise<AudioBuffer> } | undefined;
-  const decode = (track: number) => {
-    if (decoded?.track !== track) {
-      const buffer = context.decodeAudioData(track);
-      const entry = { track, buffer };
+  /** The last backing track decoded, kept so that resume and restart start on time; only one, as a song takes some 80 MB. */
+  let decoded: { asset: number; buffer: Promise<AudioBuffer> } | undefined;
+  const decode = (asset: number) => {
+    if (decoded?.asset !== asset) {
+      const buffer = context.decodeAudioData(asset);
+      const entry = { asset, buffer };
       decoded = entry;
-      // A track that failed to decode is decoded again the next time.
+      // A backing track that failed to decode is decoded again the next time.
       buffer.catch(() => {
         if (decoded === entry) decoded = undefined;
       });
@@ -79,16 +79,16 @@ export function deviceAudioEngine(): AudioEngine {
       return { cancel: () => gain.disconnect() };
     },
 
-    async startTrack(track, { at, rate, from }) {
-      const buffer = await decode(track);
+    async startBackingTrack(asset, { at, speed, from }) {
+      const buffer = await decode(asset);
       const source = context.createBufferSource({ pitchCorrection: true });
       source.buffer = buffer;
-      source.playbackRate.value = rate;
+      source.playbackRate.value = speed;
       source.connect(context.destination);
       // Decoded after its time (the first play of a song, on a slow device), it starts now from where it should be by now.
       const startsAt = at - source.getLatency();
       const lateBy = Math.max(0, context.currentTime - startsAt);
-      source.start(startsAt + lateBy, from + lateBy * rate);
+      source.start(startsAt + lateBy, from + lateBy * speed);
       return { stop: () => source.stop() };
     },
 

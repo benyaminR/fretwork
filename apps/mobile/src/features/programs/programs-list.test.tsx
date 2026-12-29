@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeBackend, library, morningWarmUp, sundayJam } from "../../../fake-backend";
+import { installFakeBackend, library, morningWarmUp, sundayJam } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -22,7 +22,7 @@ describe("the Programs list", () => {
   });
 
   it("is behind a switch between EXERCISES and PROGRAMS on the Exercises screen", async () => {
-    fakeBackend(library, [morningWarmUp]);
+    installFakeBackend(library, [morningWarmUp]);
     await renderApp();
     expect(await screen.findByRole("tab", { name: "Exercises", selected: true })).toHaveStyle({ backgroundColor: colors.accent });
     expect(screen.getByRole("tab", { name: "Programs", selected: false })).toBeOnTheScreen();
@@ -37,7 +37,7 @@ describe("the Programs list", () => {
   });
 
   it("shows a row per program: its name, how many exercises and how long, their names, and ▶", async () => {
-    fakeBackend(library, [morningWarmUp, sundayJam]);
+    installFakeBackend(library, [morningWarmUp, sundayJam]);
     await showPrograms();
     const morning = await screen.findByRole("button", { name: /^Morning warm-up/ });
     expect(within(morning).getByText("4 exercises · 7:00")).toHaveStyle({ fontFamily: "Menlo" });
@@ -50,14 +50,14 @@ describe("the Programs list", () => {
   });
 
   it("says a program without exercises is empty", async () => {
-    fakeBackend(library, [{ id: 3, name: "Later", exerciseIds: [] }]);
+    installFakeBackend(library, [{ id: 3, name: "Later", exerciseIds: [] }]);
     await showPrograms();
     expect(await screen.findByText("0 exercises · 0:00")).toBeOnTheScreen();
     expect(screen.getByText("Empty: tap to add exercises")).toBeOnTheScreen();
   });
 
   it("shows No programs yet with New program when there is none", async () => {
-    fakeBackend(library, []);
+    installFakeBackend(library, []);
     await showPrograms();
     expect(await screen.findByText("No programs yet")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "New program" }));
@@ -65,7 +65,7 @@ describe("the Programs list", () => {
   });
 
   it("opens the program when its row is tapped", async () => {
-    fakeBackend(library, [morningWarmUp]);
+    installFakeBackend(library, [morningWarmUp]);
     await showPrograms();
     await fireEvent.press(await screen.findByRole("button", { name: /^Morning warm-up/ }));
     expect(await screen.findByRole("header", { name: "Program" })).toBeOnTheScreen();
@@ -73,7 +73,7 @@ describe("the Programs list", () => {
   });
 
   it("starts the program with ▶, on Next up for its first exercise", async () => {
-    fakeBackend(library, [morningWarmUp]);
+    installFakeBackend(library, [morningWarmUp]);
     await showPrograms();
     await fireEvent.press(await screen.findByRole("button", { name: "Play Morning warm-up" }));
     expect(await screen.findByText("Next up · 1/4")).toBeOnTheScreen();
@@ -81,14 +81,14 @@ describe("the Programs list", () => {
   });
 
   it("opens a new program from New program at the end of the list", async () => {
-    fakeBackend(library, [morningWarmUp]);
+    installFakeBackend(library, [morningWarmUp]);
     await showPrograms();
     await fireEvent.press(await screen.findByRole("button", { name: "New program" }));
     expect(await screen.findByRole("header", { name: "New program" })).toBeOnTheScreen();
   });
 
   it("shows why it couldn't load, and tries again", async () => {
-    const backend = fakeBackend(library, [morningWarmUp]);
+    const backend = installFakeBackend(library, [morningWarmUp]);
     const answer = backend.fetch.getMockImplementation()!;
     backend.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/programs")) throw new TypeError("Network request failed");

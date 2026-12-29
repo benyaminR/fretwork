@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { aMinorPentatonic, chordMemory, chromaticWarmUp, fakeBackend, gc, gd, library, morningWarmUp, sundayJam, wonderwall } from "../../../fake-backend";
+import { aMinorPentatonic, chordMemory, chromaticWarmUp, installFakeBackend, gc, gd, library, morningWarmUp, sundayJam, wonderwall } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -23,7 +23,7 @@ const renderApp = (initialUrl: string) =>
     { initialUrl },
   );
 
-let backend: ReturnType<typeof fakeBackend>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 const openMorningWarmUp = async () => {
   await renderApp(`/program/${morningWarmUp.id}`);
@@ -55,7 +55,7 @@ async function swipe(number: number, by: number) {
 describe("ProgramScreen", () => {
   beforeEach(async () => {
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend(library, [morningWarmUp, sundayJam]);
+    backend = installFakeBackend(library, [morningWarmUp, sundayJam]);
   });
   afterEach(() => jest.restoreAllMocks());
 

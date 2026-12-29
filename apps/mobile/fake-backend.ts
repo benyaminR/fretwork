@@ -49,7 +49,7 @@ const answer = (status: number, body?: unknown) => new Response(body === undefin
 const notFound = () => answer(404, { message: "That exercise isn't in your library." });
 
 /** Puts a fake backend in place of fetch, holding `exercises`, `programs` and the practice history `entries`. */
-export function fakeBackend(exercises: Exercise[] = library, programs: Program[] = [], entries: HistoryEntry[] = []) {
+export function installFakeBackend(exercises: Exercise[] = library, programs: Program[] = [], entries: HistoryEntry[] = []) {
   const saved = exercises.map((exercise) => ({ ...exercise }));
   const savedPrograms = programs.map((program) => ({ ...program, exerciseIds: [...program.exerciseIds] }));
   let nextProgramId = Math.max(0, ...savedPrograms.map((program) => program.id)) + 1;

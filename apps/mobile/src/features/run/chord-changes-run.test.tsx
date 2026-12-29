@@ -1,8 +1,8 @@
 // Running a chord-change exercise: its two chords huge, and with detection on the mic counting the changes live.
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeAudioEngine } from "../../../fake-audio-engine";
-import { fakeBackend, gc, gd, library } from "../../../fake-backend";
+import { installFakeAudioEngine } from "../../../fake-audio-engine";
+import { installFakeBackend, gc, gd, library } from "../../../fake-backend";
 import { testSound } from "../../../test-sound";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
@@ -14,8 +14,8 @@ import { RunScreen } from "./run-screen";
 const { sampleRate, seconds } = testSound("g-c-changes.wav");
 
 const advance = (seconds: number) => act(() => jest.advanceTimersByTime(seconds * 1000));
-let engine: ReturnType<typeof fakeAudioEngine>;
-let backend: ReturnType<typeof fakeBackend>;
+let engine: ReturnType<typeof installFakeAudioEngine>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 /** Starts `name` (1:00 at 60 BPM, target 30) with ▶ on its tile. */
 async function start(name: string) {
@@ -33,15 +33,15 @@ describe("a chord-change run", () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend();
-    engine = fakeAudioEngine();
+    backend = installFakeBackend();
+    engine = installFakeAudioEngine();
   });
 
   it("shows its two chords huge, asks for the mic, and listens only after the count-in", async () => {
     await start("G ↔ C");
     expect(within(card("G")).getByRole("image", { name: "G chord" })).toBeOnTheScreen();
     expect(within(card("C")).getByRole("image", { name: "C chord" })).toBeOnTheScreen();
-    expect(engine.micAsked()).toBe(1);
+    expect(engine.micAskedCount()).toBe(1);
     expect(engine.isListening()).toBe(false);
     await advance(4.2);
     expect(engine.isListening()).toBe(true);
@@ -52,7 +52,7 @@ describe("a chord-change run", () => {
   });
 
   it("holds the count-in and the timer while the mic's question is open", async () => {
-    engine = fakeAudioEngine({ isMicAnswered: false });
+    engine = installFakeAudioEngine({ isMicAnswered: false });
     await start("G ↔ C");
     await advance(10);
     expect(screen.getByTestId("time-left")).toHaveTextContent("1:00");
@@ -110,7 +110,7 @@ describe("a chord-change run", () => {
     expect(screen.queryByText("Hearing")).not.toBeOnTheScreen();
     await hear(2.45, 4.45);
     expect(count()).toHaveTextContent("1");
-    expect(engine.micAsked()).toBe(1);
+    expect(engine.micAskedCount()).toBe(1);
   });
 
   it("asks for the count at the end, filled in with what it heard, and saves it", async () => {
@@ -134,7 +134,7 @@ describe("a chord-change run", () => {
   });
 
   it("goes on with the timer and the metronome when the mic is refused, and asks for the count at the end", async () => {
-    engine = fakeAudioEngine({ isMicAllowed: false });
+    engine = installFakeAudioEngine({ isMicAllowed: false });
     await start("G ↔ C");
     expect(await screen.findByText("Mic off · type the count at the end")).toBeOnTheScreen();
     await advance(6.2);
@@ -153,10 +153,10 @@ describe("a chord-change run", () => {
   });
 
   it("never asks for the mic with detection off: you count, and type it at the end", async () => {
-    backend = fakeBackend(library.map((exercise) => (exercise.id === gd.id ? { ...gd, detectionOn: false } : exercise)));
+    backend = installFakeBackend(library.map((exercise) => (exercise.id === gd.id ? { ...gd, detectionOn: false } : exercise)));
     await start("G ↔ D");
     await advance(4.2);
-    expect(engine.micAsked()).toBe(0);
+    expect(engine.micAskedCount()).toBe(0);
     expect(engine.isListening()).toBe(false);
     expect(screen.getByText("Count your changes · target 30")).toBeOnTheScreen();
     expect(screen.queryByText("Mic off · type the count at the end")).not.toBeOnTheScreen();
@@ -167,7 +167,7 @@ describe("a chord-change run", () => {
   });
 
   it("says Target hit when the count heard reaches the target", async () => {
-    backend = fakeBackend(library.map((exercise) => (exercise.id === gc.id ? { ...gc, target: 2 } : exercise)));
+    backend = installFakeBackend(library.map((exercise) => (exercise.id === gc.id ? { ...gc, target: 2 } : exercise)));
     await start("G ↔ C");
     await advance(4.2);
     await hear(0, 3.45);

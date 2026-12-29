@@ -7,7 +7,7 @@ export interface ScheduledSound {
   cancel(): void;
 }
 
-export interface PlayingTrack {
+export interface PlayingBackingTrack {
   stop(): void;
 }
 
@@ -17,10 +17,10 @@ export interface AudioEngine {
   /** A metronome click at `time` on the clock; beat 1 is accented. */
   scheduleClick(time: number, isAccent: boolean): ScheduledSound;
   /**
-   * Plays a bundled track (the number `require` gives its asset) from `from` seconds into it, sounding at `at` on the
-   * clock, at `rate` times its speed with its pitch kept.
+   * Plays a bundled backing track (the number `require` gives its asset) from `from` seconds into it, sounding at `at` on the
+   * clock, at `speed` (1 is the song's own tempo) with its pitch kept.
    */
-  startTrack(track: number, options: { at: number; rate: number; from: number }): Promise<PlayingTrack>;
+  startBackingTrack(asset: number, options: { at: number; speed: number; from: number }): Promise<PlayingBackingTrack>;
   /** Hands each buffer the mic hears (float PCM, first channel) to `onBuffer`; returns how to stop listening. */
   listen(onBuffer: (samples: Float32Array, sampleRate: number) => void): () => void;
   /** Asks for the mic the first time; whether it may be used. */

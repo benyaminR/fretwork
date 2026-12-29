@@ -1,5 +1,5 @@
 import type { HistoryEntry } from "@fretwork/shared";
-import { byDay } from "./history-days";
+import { groupByDay } from "./history-days";
 
 // Every time is on the phone's own clock: local dates, whatever zone the tests run in.
 const at = (year: number, month: number, day: number, hours = 0, minutes = 0, seconds = 0, milliseconds = 0) =>
@@ -7,7 +7,7 @@ const at = (year: number, month: number, day: number, hours = 0, minutes = 0, se
 
 const now = new Date(2026, 11, 29, 15, 35);
 
-describe("byDay", () => {
+describe("groupByDay", () => {
   const entry = (id: number, playedAt: string) => ({ id, playedAt }) as HistoryEntry;
 
   it("keeps the entries in their order under one heading per day", () => {
@@ -18,7 +18,7 @@ describe("byDay", () => {
       entry(6, at(2026, 12, 28, 19, 40)),
       entry(5, at(2026, 12, 26, 8, 3)),
     ];
-    expect(byDay(entries, now)).toEqual([
+    expect(groupByDay(entries, now)).toEqual([
       { title: "Today", data: [entries[0], entries[1]] },
       { title: "Yesterday", data: [entries[2], entries[3]] },
       { title: "Sat 26 Dec", data: [entries[4]] },
@@ -26,6 +26,6 @@ describe("byDay", () => {
   });
 
   it("gives nothing for no entries", () => {
-    expect(byDay([], now)).toEqual([]);
+    expect(groupByDay([], now)).toEqual([]);
   });
 });

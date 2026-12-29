@@ -12,7 +12,7 @@ import { useLoaded } from "../exercises/use-loaded";
 import { WideButton } from "../../components/wide-button";
 import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
-import { asksCount } from "./run-text";
+import { hasEndStep } from "./run-text";
 import { SummaryStep } from "./summary-step";
 import { leave } from "../../lib/leave";
 
@@ -73,7 +73,7 @@ function Run({ exercise }: { exercise: Exercise }) {
           exercise={exercise}
           {...runTiming(exercise)}
           onAskStop={askStop}
-          onTimeUp={(heardChanges) => (asksCount(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }))}
+          onTimeUp={(heardChanges) => (hasEndStep(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }))}
         />
       );
     case "endStep":

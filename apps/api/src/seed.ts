@@ -17,15 +17,15 @@ try {
   isNew = false;
 }
 // A test login seeded before the library existed gets the ready-made exercises now.
-let gotExercises = false;
+let hasGotReadyMade = false;
 if (!isNew) {
   const exercises = exercisesService(database);
-  const account = auth.accountOfEmail(testLogin.email)!;
+  const account = auth.findAccountByEmail(testLogin.email)!;
   if (exercises.list(account.id).length === 0) {
     exercises.addReadyMade(account.id);
-    gotExercises = true;
+    hasGotReadyMade = true;
   }
 }
 database.$client.close();
-const login = isNew ? "was created with the ready-made exercises" : gotExercises ? "was already there and got the ready-made exercises" : "was already there";
+const login = isNew ? "was created with the ready-made exercises" : hasGotReadyMade ? "was already there and got the ready-made exercises" : "was already there";
 console.log(`Seeded ${environment.databaseFile}: the test login ${testLogin.email} / ${testLogin.password} ${login}.`);

@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { fakeAudioEngine, silence, tone } from "../../../fake-audio-engine";
-import { aMinorPentatonic, fakeBackend } from "../../../fake-backend";
+import { installFakeAudioEngine, silence, tone } from "../../../fake-audio-engine";
+import { aMinorPentatonic, installFakeBackend } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { ExercisesScreen } from "../exercises/exercises-screen";
@@ -10,8 +10,8 @@ import { RunScreen } from "./run-screen";
 /** Moves Jest's clock, and with it the fake engine's, on by `seconds`. */
 const advance = (seconds: number) => act(() => jest.advanceTimersByTime(seconds * 1000));
 
-let engine: ReturnType<typeof fakeAudioEngine>;
-let backend: ReturnType<typeof fakeBackend>;
+let engine: ReturnType<typeof installFakeAudioEngine>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 /** The mic hears a note played and let ring for three buffers, then a gap. */
 const play = (hz: number) => act(() => engine.hear(tone(hz), tone(hz), tone(hz), silence()));
@@ -37,8 +37,8 @@ describe("RunScreen: a scale", () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend();
-    engine = fakeAudioEngine();
+    backend = installFakeBackend();
+    engine = installFakeAudioEngine();
   });
 
   it("shows the root huge with the type, the fretboard box and the notes heard", async () => {
@@ -53,12 +53,12 @@ describe("RunScreen: a scale", () => {
 
   it("asks for the mic when the run starts", async () => {
     await startScale();
-    expect(engine.micAsked()).toBe(1);
+    expect(engine.micAskedCount()).toBe(1);
   });
 
   describe("while the mic's question is open", () => {
     beforeEach(() => {
-      engine = fakeAudioEngine({ isMicAnswered: false });
+      engine = installFakeAudioEngine({ isMicAnswered: false });
     });
 
     it("holds the count-in and the timer until it is answered", async () => {
@@ -201,7 +201,7 @@ describe("RunScreen: a scale", () => {
 
   describe("with the mic refused", () => {
     beforeEach(() => {
-      engine = fakeAudioEngine({ isMicAllowed: false });
+      engine = installFakeAudioEngine({ isMicAllowed: false });
     });
 
     it("shows the fretboard box without notes heard, and the pill Mic off", async () => {
@@ -223,14 +223,14 @@ describe("RunScreen: a scale", () => {
 
   describe("with detection off", () => {
     beforeEach(() => {
-      backend = fakeBackend([{ ...aMinorPentatonic, detectionOn: false }]);
+      backend = installFakeBackend([{ ...aMinorPentatonic, detectionOn: false }]);
     });
 
     it("shows the fretboard box without notes heard, and neither asks for nor listens to the mic", async () => {
       await startScale();
       await afterCountIn();
       await play(A4);
-      expect(engine.micAsked()).toBe(0);
+      expect(engine.micAskedCount()).toBe(0);
       expect(fretboard()).toBeOnTheScreen();
       expect(screen.getByText("Up and down the box, one note per click")).toBeOnTheScreen();
       expect(screen.queryByText("Notes heard · newest first")).not.toBeOnTheScreen();

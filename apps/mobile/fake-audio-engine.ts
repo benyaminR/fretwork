@@ -1,15 +1,15 @@
 // A fake audio engine for the screen tests, in place of the device's: its clock is Jest's fake clock (in seconds from
-// when it was put in place), it keeps every click and track it was asked to play, and its mic hears the buffers a test
+// when it was put in place), it keeps every click and backing track it was asked to play, and its mic hears the buffers a test
 // gives it.
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { replaceAudioEngine, type AudioEngine } from "./src/features/run/audio-engine";
 
-export interface FakeTrack {
-  track: number;
+export interface FakeBackingTrack {
+  asset: number;
   at: number;
-  rate: number;
+  speed: number;
   from: number;
   isStopped: boolean;
 }
@@ -24,14 +24,14 @@ export interface FakeClick {
  * Puts a fake engine in place of the device's, its mic allowed or not. With `isMicAnswered: false` the mic's question
  * stays open, as behind the system's alert, until the test calls `answerMic`. Call `jest.useFakeTimers()` first.
  */
-export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = {}) {
+export function installFakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = {}) {
   const startedAt = Date.now();
   const now = () => (Date.now() - startedAt) / 1000;
   const clicks: FakeClick[] = [];
-  const tracks: FakeTrack[] = [];
-  let isTrackBroken = false;
+  const backingTracks: FakeBackingTrack[] = [];
+  let isBackingTrackBroken = false;
   const listeners = new Set<(samples: Float32Array, sampleRate: number) => void>();
-  let micAsked = 0;
+  let micAskedCount = 0;
   let answer: (isAllowed: boolean) => void = () => undefined;
   const engine: AudioEngine = {
     now,
@@ -40,10 +40,10 @@ export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = 
       clicks.push(click);
       return { cancel: () => void (click.isCancelled = true) };
     },
-    async startTrack(track, options) {
-      if (isTrackBroken) throw new Error("cannot decode the track");
-      const playing = { track, ...options, isStopped: false };
-      tracks.push(playing);
+    async startBackingTrack(asset, options) {
+      if (isBackingTrackBroken) throw new Error("cannot decode the backing track");
+      const playing = { asset, ...options, isStopped: false };
+      backingTracks.push(playing);
       return { stop: () => void (playing.isStopped = true) };
     },
     listen(onBuffer) {
@@ -53,7 +53,7 @@ export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = 
       return () => void listeners.delete(listener);
     },
     askMic: async () => {
-      micAsked++;
+      micAskedCount++;
       if (isMicAnswered) return isMicAllowed;
       return new Promise<boolean>((resolve) => (answer = resolve));
     },
@@ -63,14 +63,14 @@ export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = 
     now,
     /** The clicks that sounded by now: neither cancelled nor still to come. */
     heardClicks: () => clicks.filter((click) => !click.isCancelled && click.time <= now()),
-    /** Every track started, in order, stopped or not. */
-    tracks,
-    /** Every track from now on fails to start, as one that cannot be decoded would. */
-    breakTracks: () => void (isTrackBroken = true),
+    /** Every backing track started, in order, stopped or not. */
+    backingTracks,
+    /** Every backing track from now on fails to start, as one that cannot be decoded would. */
+    breakBackingTracks: () => void (isBackingTrackBroken = true),
     /** Answers the mic's open question: allowed or refused. */
     answerMic: (isAllowed: boolean) => answer(isAllowed),
     /** How many times the mic was asked for. */
-    micAsked: () => micAsked,
+    micAskedCount: () => micAskedCount,
     /** Whether anything listens to the mic now. */
     isListening: () => listeners.size > 0,
     /** The mic hears these buffers, one after another, at 48 kHz. */

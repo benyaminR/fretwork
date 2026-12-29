@@ -17,7 +17,7 @@ const openNew = () => router.push("/program/new");
 const loadProgramsAndLibrary = () => Promise.all([listPrograms(), listExercises()]);
 
 export function ProgramsList() {
-  const { loaded, retry } = useLoaded(loadProgramsAndLibrary, { reloadsAfterChanges: true });
+  const { loaded, retry } = useLoaded(loadProgramsAndLibrary, { isReloadedOnExerciseChanged: true });
   if (loaded.status === "loading") return <LoadingState />;
   if (loaded.status === "failed") return <ErrorState message={loaded.message} onRetry={retry} />;
   const [programs, library] = loaded.data;

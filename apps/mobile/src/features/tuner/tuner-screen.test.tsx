@@ -2,8 +2,8 @@ import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
 import { Linking } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeAudioEngine, silence, tone } from "../../../fake-audio-engine";
-import { fakeBackend } from "../../../fake-backend";
+import { installFakeAudioEngine, silence, tone } from "../../../fake-audio-engine";
+import { installFakeBackend } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { ExercisesScreen } from "../exercises/exercises-screen";
@@ -14,8 +14,8 @@ jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(async () => undefined),
 }));
 
-let engine: ReturnType<typeof fakeAudioEngine>;
-let backend: ReturnType<typeof fakeBackend>;
+let engine: ReturnType<typeof installFakeAudioEngine>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 /** The mic hears a string ringing at `hz` for two buffers. */
 const play = (hz: number) => act(() => engine.hear(tone(hz), tone(hz)));
@@ -36,8 +36,8 @@ const octave = () => screen.getByTestId("tuner-octave");
 describe("TunerScreen", () => {
   beforeEach(async () => {
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend();
-    engine = fakeAudioEngine();
+    backend = installFakeBackend();
+    engine = installFakeAudioEngine();
     jest.mocked(Haptics.notificationAsync).mockClear();
   });
 
@@ -50,7 +50,7 @@ describe("TunerScreen", () => {
 
   it("asks for the mic when it opens, and listens", async () => {
     await openTuner();
-    expect(engine.micAsked()).toBe(1);
+    expect(engine.micAskedCount()).toBe(1);
     expect(engine.isListening()).toBe(true);
   });
 
@@ -146,7 +146,7 @@ describe("TunerScreen", () => {
 
   describe("with the mic refused", () => {
     beforeEach(() => {
-      engine = fakeAudioEngine({ isMicAllowed: false });
+      engine = installFakeAudioEngine({ isMicAllowed: false });
     });
 
     it("says the tuner can't hear you, and Open Settings opens the app's settings", async () => {

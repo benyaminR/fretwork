@@ -18,7 +18,7 @@ const tokenOf = (request: FastifyRequest) => /^Bearer (.+)$/.exec(request.header
 /** A preHandler for every route that needs a session: it refuses the request without a known `Authorization: Bearer` token. */
 export async function requireSession(request: FastifyRequest, reply: FastifyReply) {
   const token = tokenOf(request);
-  const account = token === undefined ? undefined : authService(request.server.database).accountOfToken(token);
+  const account = token === undefined ? undefined : authService(request.server.database).findAccountOfToken(token);
   if (!token || !account) return reply.code(401).send({ message: "Sign in first." } satisfies ErrorResponse);
   request.account = account;
   request.sessionToken = token;

@@ -3,7 +3,7 @@ import type { HistoryEntry } from "@fretwork/shared";
 import { dayLabel } from "../../lib/played-at";
 
 /** The entries, in their order, under one heading per day, as a SectionList takes them. */
-export function byDay(entries: readonly HistoryEntry[], now: Date): { title: string; data: HistoryEntry[] }[] {
+export function groupByDay(entries: readonly HistoryEntry[], now: Date): { title: string; data: HistoryEntry[] }[] {
   const days: { title: string; data: HistoryEntry[] }[] = [];
   for (const entry of entries) {
     const title = dayLabel(entry.playedAt, now);

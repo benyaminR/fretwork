@@ -9,7 +9,7 @@ const fftSize = 16384;
 /** How often it analyses, in samples: about 43 ms at 48 kHz. */
 const hop = 2048;
 /** Below this loudness (RMS of the last hop) it hears silence. */
-const silence = 0.01;
+const minLoudness = 0.01;
 /** How many analyses in a row a chord must win before it is the one heard. */
 const holdAnalyses = 3;
 /** A chord matching less than this, or within this margin of the other, is neither. */
@@ -84,16 +84,16 @@ export function chordChangeCounter(chords: readonly [ChordName, ChordName]) {
   const analyse = (sampleRate: number) => {
     let energy = 0;
     for (let index = written - hop; index < written; index++) energy += ring[index % fftSize]! ** 2;
-    isQuiet = Math.sqrt(energy / hop) < silence;
+    isQuiet = Math.sqrt(energy / hop) < minLoudness;
     if (isQuiet) {
       candidate = null;
       candidateWins = 0;
       return;
     }
     const chroma = chromaOf(magnitudes(ring, written % fftSize, Math.floor(highestHz / (sampleRate / fftSize)) + 2), sampleRate);
-    const [scoreA, scoreB] = templates.map((template) => cosine(template, chroma)) as [number, number];
-    if (Math.max(scoreA, scoreB) < leastSimilarity || Math.abs(scoreA - scoreB) < leastMargin) return;
-    const winner = scoreA > scoreB ? chords[0] : chords[1];
+    const [similarityA, similarityB] = templates.map((template) => cosine(template, chroma)) as [number, number];
+    if (Math.max(similarityA, similarityB) < leastSimilarity || Math.abs(similarityA - similarityB) < leastMargin) return;
+    const winner = similarityA > similarityB ? chords[0] : chords[1];
     candidateWins = winner === candidate ? candidateWins + 1 : 1;
     candidate = winner;
     if (candidateWins < holdAnalyses || winner === heardChord) return;

@@ -6,8 +6,8 @@ import { colors } from "../theme";
 
 const strings = [0, 1, 2, 3, 4, 5];
 
-/** `strong` draws the dots in the accent colour. */
-export function ChordDiagram({ name, width = 96, strong = false }: { name: ChordName; width?: number; strong?: boolean }) {
+/** `isStrong` draws the dots in the accent colour. */
+export function ChordDiagram({ name, width = 96, isStrong = false }: { name: ChordName; width?: number; isStrong?: boolean }) {
   const shape = chordShapes[name];
   const fretted = shape.frets.filter((fret) => fret > 0);
   const base = Math.max(...fretted) <= 4 ? 1 : Math.min(...fretted);
@@ -16,7 +16,7 @@ export function ChordDiagram({ name, width = 96, strong = false }: { name: Chord
   const top = width * 0.22;
   const fretGap = gap * 1.25;
   const height = top + fretGap * 4 + width * 0.08;
-  const ink = strong ? colors.accent : colors.text;
+  const ink = isStrong ? colors.accent : colors.text;
   const x = (string: number) => pad + string * gap;
   const y = (fret: number) => top + (fret - base + 0.5) * fretGap;
   return (

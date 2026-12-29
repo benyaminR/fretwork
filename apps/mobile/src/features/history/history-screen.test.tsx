@@ -1,7 +1,7 @@
 import type { HistoryEntry } from "@fretwork/shared";
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeBackend, historyEntryOf, historyNow, playedAt } from "../../../fake-backend";
+import { installFakeBackend, historyEntryOf, historyNow, playedAt } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -29,7 +29,7 @@ describe("HistoryScreen", () => {
   });
 
   it("lists every entry newest first under day headings in the accent", async () => {
-    const { requests } = fakeBackend(undefined, [], entries);
+    const { requests } = installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     expect(await screen.findByText("08:11")).toBeOnTheScreen();
     expect(requests).toContainEqual({ method: "GET", path: "/history", body: undefined });
@@ -41,7 +41,7 @@ describe("HistoryScreen", () => {
   });
 
   it("shows each row's time, name, program or On its own, tempo, speed for a play-along, and result", async () => {
-    fakeBackend(undefined, [], entries);
+    installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     await screen.findByText("08:11");
     expect(rowOf(wonderwallStopped)).toHaveTextContent("08:11WonderwallMorning warm-up70 BPM · 80%Stopped");
@@ -53,7 +53,7 @@ describe("HistoryScreen", () => {
   });
 
   it("marks each row hit, missed, done, skipped or stopped, and shows a miss in red", async () => {
-    fakeBackend(undefined, [], entries);
+    installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     await screen.findByText("08:11");
     expect(within(rowOf(wonderwallStopped)).getByRole("image", { name: "Stopped" })).toBeOnTheScreen();
@@ -67,7 +67,7 @@ describe("HistoryScreen", () => {
   });
 
   it("opens a row's exercise when it is tapped", async () => {
-    fakeBackend(undefined, [], entries);
+    installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     await fireEvent.press(await screen.findByRole("button", { name: /Chord memory/ }));
     expect(await screen.findByRole("header", { name: "Chord memory" })).toBeOnTheScreen();
@@ -75,7 +75,7 @@ describe("HistoryScreen", () => {
   });
 
   it("shows a deleted exercise's row under its saved name, and does nothing when it is tapped", async () => {
-    const { requests } = fakeBackend(undefined, [], entries);
+    const { requests } = installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     await screen.findByText("08:11");
     expect(rowOf(deletedAmC)).toHaveTextContent("08:03Am ↔ CChord drills60 BPM33 / 30 changes");
@@ -88,21 +88,21 @@ describe("HistoryScreen", () => {
   });
 
   it("can't edit or delete an entry", async () => {
-    fakeBackend(undefined, [], entries);
+    installFakeBackend(undefined, [], entries);
     await renderApp("/history");
     await screen.findByText("08:11");
     expect(screen.queryByRole("button", { name: /Edit|Delete/ })).toBeNull();
   });
 
   it("shows No practice yet without entries", async () => {
-    fakeBackend(undefined, [], []);
+    installFakeBackend(undefined, [], []);
     await renderApp("/history");
     expect(await screen.findByText("No practice yet")).toBeOnTheScreen();
     expect(screen.getByText("Play an exercise or a program. Every finished, skipped or stopped exercise is kept here.")).toBeOnTheScreen();
   });
 
   it("shows the message and Try again when the history can't load, and loads it again", async () => {
-    const { fetch } = fakeBackend(undefined, [], entries);
+    const { fetch } = installFakeBackend(undefined, [], entries);
     const answer = fetch.getMockImplementation()!;
     fetch.mockImplementation(async (url: string, init?: RequestInit) => (url.endsWith("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
     await renderApp("/history");
@@ -113,7 +113,7 @@ describe("HistoryScreen", () => {
   });
 
   it("opens from the Exercises screen's round History button", async () => {
-    fakeBackend(undefined, [], entries);
+    installFakeBackend(undefined, [], entries);
     await renderApp("/");
     await fireEvent.press(await screen.findByRole("button", { name: "History" }));
     expect(await screen.findByRole("header", { name: "History" })).toBeOnTheScreen();

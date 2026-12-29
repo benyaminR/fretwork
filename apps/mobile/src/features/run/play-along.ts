@@ -1,4 +1,4 @@
-// Where a play-along is in its song. The track plays at the speed, so a second of the run is speed % of a second of
+// Where a play-along is in its song. The backing track plays at the speed, so a second of the run is speed % of a second of
 // the song; its bars start at its first beat (after one empty bar), one every 4 beats.
 import type { Bar, ChordName, Song } from "@fretwork/shared";
 
@@ -8,7 +8,7 @@ type SongTiming = Pick<Song, "bpm" | "firstBeatSeconds" | "bars">;
 const stripBars = 8;
 
 export interface PlayAlongPosition {
-  /** The bar it is on, 0 for the first; the first also during the track's empty bar, the last after the song. */
+  /** The bar it is on, 0 for the first; the first also during the backing track's empty bar, the last after the song. */
   bar: number;
   barCount: number;
   chord: ChordName;
@@ -36,7 +36,7 @@ export function playAlongAt(song: SongTiming, songSeconds: number): PlayAlongPos
   return { bar, barCount: song.bars.length, chord: isOnSecondChord ? chords[1]! : chords[0], nextChord, upcoming: song.bars.slice(bar, bar + stripBars) };
 }
 
-/** The click of a play-along: the song's BPM at the speed, unrounded, so that it stays on the track's beats. */
+/** The click of a play-along: the song's BPM at the speed, unrounded, so that it stays on the backing track's beats. */
 export const playAlongClickBpm = (song: Pick<Song, "bpm">, speedPercent: number) => (song.bpm * speedPercent) / 100;
 
 /** Seconds into the song after `elapsed` seconds of the run. */

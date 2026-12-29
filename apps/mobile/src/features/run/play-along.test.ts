@@ -5,7 +5,7 @@ import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./pl
 const song = { bpm: 60, firstBeatSeconds: 4, bars: [["G"], ["C", "D"], ["Em"]] as Bar[] };
 
 describe("playAlongAt", () => {
-  it("shows the first bar during the track's empty bar, and from its beat 1", () => {
+  it("shows the first bar during the backing track's empty bar, and from its beat 1", () => {
     expect(playAlongAt(song, 0)).toEqual({ bar: 0, barCount: 3, chord: "G", nextChord: "C", upcoming: [["G"], ["C", "D"], ["Em"]] });
     expect(playAlongAt(song, 4)).toMatchObject({ bar: 0, chord: "G", nextChord: "C" });
     expect(playAlongAt(song, 7.99)).toMatchObject({ bar: 0, chord: "G" });
@@ -34,7 +34,7 @@ describe("playAlongAt", () => {
 });
 
 describe("play-along at a speed", () => {
-  it("clicks at the song's BPM times the speed, unrounded, so that it stays on the track's beats", () => {
+  it("clicks at the song's BPM times the speed, unrounded, so that it stays on the backing track's beats", () => {
     expect(playAlongClickBpm(songs.wonderwall, 100)).toBe(87);
     expect(playAlongClickBpm(songs.wonderwall, 50)).toBe(43.5);
     expect(playAlongClickBpm(songs.wonderwall, 80)).toBeCloseTo(69.6, 10);

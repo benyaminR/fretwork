@@ -144,11 +144,11 @@ describe("songs", () => {
     expect(songs.wonderwall.bars.slice(0, 4)).toEqual([["Em7"], ["G"], ["Dsus4"], ["A7sus4"]]);
   });
 
-  it("matches the entries the render script wrote with each song's track", () => {
+  it("matches the entries the render script wrote with each song's backing track", () => {
     for (const id of songIds) expect(songs[id]).toEqual(renderedEntry(id));
   });
 
-  it("starts each track with one empty bar, so that beat 1 comes one bar in", () => {
+  it("starts each backing track with one empty bar, so that beat 1 comes one bar in", () => {
     expect(songs.wonderwall.firstBeatSeconds).toBe(2.759);
     expect(songs.knockin.firstBeatSeconds).toBe(3.478);
     expect(songs.standByMe.firstBeatSeconds).toBe(2.034);

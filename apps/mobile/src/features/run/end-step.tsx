@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
-import { targetLine } from "./run-text";
+import { targetProgressLine } from "./run-text";
 
 export function EndStep({
   exercise,
@@ -79,7 +79,7 @@ export function EndStep({
             <Text style={typography.label}>{exercise.kind === "chordChanges" ? "Mic was off · type what you counted" : "Type what you counted"}</Text>
           )}
           {exercise.target !== null && value !== "" && (
-            <Text style={[typography.number(14), { color: count >= exercise.target ? colors.good : colors.muted }]}>{targetLine(count, exercise.target)}</Text>
+            <Text style={[typography.number(14), { color: count >= exercise.target ? colors.good : colors.muted }]}>{targetProgressLine(count, exercise.target)}</Text>
           )}
         </View>
       </Pressable>

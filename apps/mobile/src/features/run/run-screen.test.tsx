@@ -1,8 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, Keyboard, ScrollView, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { fakeAudioEngine } from "../../../fake-audio-engine";
-import { chordMemory, chromaticWarmUp, fakeBackend } from "../../../fake-backend";
+import { installFakeAudioEngine } from "../../../fake-audio-engine";
+import { chordMemory, chromaticWarmUp, installFakeBackend } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -26,8 +26,8 @@ async function advanceToJustBeforeNextClick() {
   await advance(lastHeard + 1 - 0.04 - engine.now());
 }
 
-let engine: ReturnType<typeof fakeAudioEngine>;
-let backend: ReturnType<typeof fakeBackend>;
+let engine: ReturnType<typeof installFakeAudioEngine>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 /** Starts Chord memory (2:00 at 60 BPM, target 10 chords) with ▶ on its tile. */
 async function startChordMemory() {
@@ -48,8 +48,8 @@ describe("RunScreen", () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend();
-    engine = fakeAudioEngine();
+    backend = installFakeBackend();
+    engine = installFakeAudioEngine();
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -109,10 +109,10 @@ describe("RunScreen", () => {
     expect(engine.heardClicks().map((click) => click.isAccent)).toEqual([true, false, false, false, true, false]);
   });
 
-  it("plays no track for an exercise that isn't a play-along", async () => {
+  it("plays no backing track for an exercise that isn't a play-along", async () => {
     await startChordMemory();
     await advance(6);
-    expect(engine.tracks).toEqual([]);
+    expect(engine.backingTracks).toEqual([]);
   });
 
   it("lights the tick of the beat it is on", async () => {
@@ -203,14 +203,14 @@ describe("RunScreen", () => {
   });
 
   it("starts with the click off when the exercise says the metronome is off at start", async () => {
-    backend = fakeBackend([{ ...chordMemory, metronomeOn: false }]);
+    backend = installFakeBackend([{ ...chordMemory, metronomeOn: false }]);
     await startChordMemory();
     expect(screen.getByRole("switch", { name: "Click" })).not.toBeChecked();
     await advance(10);
     expect(engine.heardClicks()).toHaveLength(4);
   });
 
-  it("restarts from the full time after a count-in, saving nothing for the attempt", async () => {
+  it("restarts from the full time after a count-in, saving nothing for the time played before it", async () => {
     await startChordMemory();
     await advance(20);
     expect(timeLeft()).toHaveTextContent("1:45");

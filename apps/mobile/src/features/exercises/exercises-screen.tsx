@@ -76,7 +76,7 @@ function SideSwitch({ side, onChoose }: { side: Side; onChoose: (side: Side) => 
 }
 
 function Library() {
-  const { loaded, retry } = useLoaded(listExercises, { reloadsAfterChanges: true });
+  const { loaded, retry } = useLoaded(listExercises, { isReloadedOnExerciseChanged: true });
   if (loaded.status === "loading") return <LoadingState />;
   if (loaded.status === "failed") return <ErrorState message={loaded.message} onRetry={retry} />;
   if (loaded.data.length === 0)

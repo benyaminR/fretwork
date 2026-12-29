@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { aMinorPentatonic, chordMemory, fakeBackend, gc } from "../../../fake-backend";
+import { aMinorPentatonic, chordMemory, installFakeBackend, gc } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -16,7 +16,7 @@ const renderApp = () =>
 describe("ExercisesScreen", () => {
   beforeEach(async () => {
     await SecureStore.deleteItemAsync("fretwork.session");
-    fakeBackend();
+    installFakeBackend();
   });
 
   it("shows the title Exercises and a round Account button, on the dark Amber ground", async () => {
@@ -84,7 +84,7 @@ describe("ExercisesScreen", () => {
     });
 
     it("shows one group per kind with its count and + NEW, also for a kind with no exercise", async () => {
-      fakeBackend([gc, chordMemory, { ...gc, id: 9, name: "Am ↔ C", chordA: "Am" }]);
+      installFakeBackend([gc, chordMemory, { ...gc, id: 9, name: "Am ↔ C", chordA: "Am" }]);
       await renderApp();
       expect(await screen.findByText("Chord changes · 2")).toBeOnTheScreen();
       expect(screen.getByText("Scales · 0")).toBeOnTheScreen();
@@ -97,7 +97,7 @@ describe("ExercisesScreen", () => {
     });
 
     it("asks the backend for the library with the session's token", async () => {
-      const backend = fakeBackend();
+      const backend = installFakeBackend();
       await renderApp();
       await screen.findByText("Chord changes · 2");
       expect(backend.fetch).toHaveBeenCalledWith("http://localhost:3000/exercises", expect.objectContaining({ method: "GET", headers: { Authorization: "Bearer token-1" } }));
@@ -116,7 +116,7 @@ describe("ExercisesScreen", () => {
     });
 
     it("shows a chord-change name of its own on the tile", async () => {
-      fakeBackend([{ ...gc, name: "Campfire switch" }]);
+      installFakeBackend([{ ...gc, name: "Campfire switch" }]);
       await renderApp();
       const tile = await screen.findByRole("button", { name: "Campfire switch" });
       expect(within(tile).getByText("Campfire switch")).toBeOnTheScreen();
@@ -148,7 +148,7 @@ describe("ExercisesScreen", () => {
     });
 
     it("puts the tiles two to a row, a lone tile at half the width", async () => {
-      fakeBackend([gc, { ...gc, id: 2, name: "G ↔ D", chordB: "D" }, { ...gc, id: 3, name: "C ↔ D", chordA: "C", chordB: "D" }]);
+      installFakeBackend([gc, { ...gc, id: 2, name: "G ↔ D", chordB: "D" }, { ...gc, id: 3, name: "C ↔ D", chordA: "C", chordB: "D" }]);
       await renderApp();
       const widths = (await screen.findAllByRole("button", { name: /^\w+ ↔/ })).map((tile) => tile.props.style.width);
       expect(widths[0]).toBeGreaterThan(100);
@@ -158,7 +158,7 @@ describe("ExercisesScreen", () => {
 
     it("keeps a long name to a few lines", async () => {
       const name = "Barre chord endurance: F to B♭ and back, slowly, without lifting the index finger";
-      fakeBackend([{ ...chordMemory, name }]);
+      installFakeBackend([{ ...chordMemory, name }]);
       await renderApp();
       const tile = await screen.findByRole("button", { name });
       expect(within(tile).getByText(name)).toHaveProp("numberOfLines", 4);
@@ -193,14 +193,14 @@ describe("ExercisesScreen", () => {
       await renderApp();
       expect(await screen.findByText("Couldn't load")).toBeOnTheScreen();
       expect(screen.getByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
-      fakeBackend();
+      installFakeBackend();
       await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
       expect(await screen.findByText("Chord changes · 2")).toBeOnTheScreen();
       expect(screen.queryByText("Couldn't load")).toBeNull();
     });
 
     it("shows Nothing to play yet with a button for each kind when the library is empty", async () => {
-      fakeBackend([]);
+      installFakeBackend([]);
       await renderApp();
       expect(await screen.findByText("Nothing to play yet")).toBeOnTheScreen();
       expect(screen.getByText("Make your first exercise: pick what kind it is.")).toBeOnTheScreen();
@@ -211,7 +211,7 @@ describe("ExercisesScreen", () => {
     });
 
     it("shows the library as it is when coming back to it", async () => {
-      const backend = fakeBackend([aMinorPentatonic]);
+      const backend = installFakeBackend([aMinorPentatonic]);
       await renderApp();
       await fireEvent.press(await screen.findByRole("button", { name: "A minor pentatonic" }));
       await screen.findByRole("header", { name: "A minor pentatonic" });

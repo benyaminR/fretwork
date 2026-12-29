@@ -4,12 +4,12 @@ type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
-export function announceExerciseChange() {
+export function announceExerciseChanged() {
   for (const listener of listeners) listener();
 }
 
 /** Calls `listener` after each change until the returned function is called. */
-export function onExerciseChange(listener: Listener): () => void {
+export function onExerciseChanged(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

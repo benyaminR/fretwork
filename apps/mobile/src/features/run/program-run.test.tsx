@@ -1,8 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeAudioEngine } from "../../../fake-audio-engine";
-import { chromaticWarmUp, fakeBackend, gc, library, morningWarmUp } from "../../../fake-backend";
+import { installFakeAudioEngine } from "../../../fake-audio-engine";
+import { chromaticWarmUp, installFakeBackend, gc, library, morningWarmUp } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -23,7 +23,7 @@ const advance = (seconds: number) => act(() => jest.advanceTimersByTime(seconds 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
 const historyRequests = () => backend.requests.filter((request) => request.path === "/history").map((request) => request.body);
 
-let backend: ReturnType<typeof fakeBackend>;
+let backend: ReturnType<typeof installFakeBackend>;
 let alert: jest.SpyInstance;
 
 const startMorningWarmUp = async () => {
@@ -46,8 +46,8 @@ describe("running a program", () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend(library, [morningWarmUp]);
-    fakeAudioEngine();
+    backend = installFakeBackend(library, [morningWarmUp]);
+    installFakeAudioEngine();
     alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
@@ -68,7 +68,7 @@ describe("running a program", () => {
   });
 
   it("plays the count-in on Start, with the program and how far above the exercise's name", async () => {
-    const engine = fakeAudioEngine();
+    const engine = installFakeAudioEngine();
     await startMorningWarmUp();
     await press("Start");
     expect(screen.getByText("Count-in")).toBeOnTheScreen();
@@ -243,7 +243,7 @@ describe("running a program", () => {
   });
 
   it("is done, not stopped, when the last exercise ended while it asked about stopping", async () => {
-    backend = fakeBackend(library, [{ id: 2, name: "Quick one", exerciseIds: [chromaticWarmUp.id] }]);
+    backend = installFakeBackend(library, [{ id: 2, name: "Quick one", exerciseIds: [chromaticWarmUp.id] }]);
     await renderApp("/run/program/2");
     await screen.findByText("Next up · 1/1");
     await press("Start");
@@ -282,7 +282,7 @@ describe("running a program", () => {
   });
 
   it("says when the program has nothing to play, or is gone", async () => {
-    backend = fakeBackend(library, [{ id: 1, name: "Later", exerciseIds: [] }]);
+    backend = installFakeBackend(library, [{ id: 1, name: "Later", exerciseIds: [] }]);
     await renderApp("/run/program/1");
     expect(await screen.findByText("Nothing to play")).toBeOnTheScreen();
     await press("Close");

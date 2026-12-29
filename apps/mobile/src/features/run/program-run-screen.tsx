@@ -18,7 +18,7 @@ import { useLoaded } from "../exercises/use-loaded";
 import { exercisesOf } from "../programs/program-exercises";
 import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
-import { asksCount } from "./run-text";
+import { hasEndStep } from "./run-text";
 import { resultLabel } from "../../lib/result-text";
 import { ResultMark, resultColor } from "../../components/result-mark";
 import { leave } from "../../lib/leave";
@@ -120,7 +120,7 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
           where={where}
           onAskStop={askStop}
           onSkip={() => void save({ status: "skipped", result: null }, "goOn")}
-          onTimeUp={(heardChanges) => (asksCount(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }, "goOn"))}
+          onTimeUp={(heardChanges) => (hasEndStep(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }, "goOn"))}
         />
       );
     case "endStep":

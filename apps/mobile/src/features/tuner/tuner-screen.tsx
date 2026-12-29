@@ -41,7 +41,7 @@ export function TunerScreen() {
       </View>
     );
 
-  const readingColour = isInTune ? colors.good : colors.accent;
+  const readingColor = isInTune ? colors.good : colors.accent;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <TopBar title="Tuner" onBack={leave} right={<Text style={typography.label}>A = 440</Text>} />
@@ -49,11 +49,11 @@ export function TunerScreen() {
         <View style={{ alignItems: "center", gap: 4 }}>
           <Text style={[typography.label, isInTune && { color: colors.good }]}>{reading ? (isInTune ? "In tune" : reading.cents < 0 ? "Flat · tune up" : "Sharp · tune down") : "Listening"}</Text>
           <View style={{ flexDirection: "row", alignItems: "flex-start", height: 190 }}>
-            <Text testID="tuner-note" style={{ color: reading ? readingColour : colors.line, fontSize: 180, fontWeight: "900", letterSpacing: -8, lineHeight: 190 }}>
+            <Text testID="tuner-note" style={{ color: reading ? readingColor : colors.line, fontSize: 180, fontWeight: "900", letterSpacing: -8, lineHeight: 190 }}>
               {reading?.note ?? "–"}
             </Text>
             {reading && (
-              <Text testID="tuner-octave" style={[typography.number(44), { color: readingColour, marginTop: 108, marginLeft: 6 }]}>
+              <Text testID="tuner-octave" style={[typography.number(44), { color: readingColor, marginTop: 108, marginLeft: 6 }]}>
                 {reading.octave}
               </Text>
             )}
@@ -61,7 +61,7 @@ export function TunerScreen() {
           <Text style={[typography.number(22), !reading && { color: colors.muted }]}>{reading ? `${signed(reading.cents)} cents` : "Play a string"}</Text>
           <Text style={[typography.number(12), { color: colors.muted }]}>{reading ? `${reading.hz.toFixed(1)} Hz` : " "}</Text>
         </View>
-        <CentsStrip reading={reading} colour={readingColour} />
+        <CentsStrip reading={reading} color={readingColor} />
         <View style={{ flexDirection: "row", gap: 8 }}>
           {openStrings.map((open, index) => {
             const isHeard = reading?.string === index;
@@ -72,7 +72,7 @@ export function TunerScreen() {
                 accessible
                 accessibilityLabel={`String ${number}, ${open.note}`}
                 accessibilityState={{ selected: isHeard }}
-                style={[styles.string, { backgroundColor: isHeard ? readingColour : colors.card, borderColor: isHeard ? readingColour : colors.line }]}
+                style={[styles.string, { backgroundColor: isHeard ? readingColor : colors.card, borderColor: isHeard ? readingColor : colors.line }]}
               >
                 <Text style={{ color: isHeard ? colors.onAccent : colors.text, fontSize: 20, fontWeight: "900" }}>{open.note}</Text>
                 <Text style={[typography.number(10), { color: isHeard ? colors.onAccent : colors.muted }]}>{number}</Text>
@@ -87,7 +87,7 @@ export function TunerScreen() {
 }
 
 /** The strip from −50 to +50 cents: the ±5 zone shaded, and a marker that springs to the reading. */
-function CentsStrip({ reading, colour }: { reading: TunerReading | null; colour: string }) {
+function CentsStrip({ reading, color }: { reading: TunerReading | null; color: string }) {
   const { width } = useWindowDimensions();
   const strip = width - 40;
   const half = strip / 2;
@@ -104,7 +104,7 @@ function CentsStrip({ reading, colour }: { reading: TunerReading | null; colour:
         {ticks.map((tick) => (
           <View key={tick} style={{ position: "absolute", left: half + (tick / maxCents) * half - 1, width: 2, top: tick === 0 ? 0 : 18, bottom: tick === 0 ? 0 : 18, backgroundColor: colors.line }} />
         ))}
-        {reading && <Animated.View testID="cents-marker" style={[styles.marker, { backgroundColor: colour, transform: [{ translateX: Animated.subtract(marker, 3) }] }]} />}
+        {reading && <Animated.View testID="cents-marker" style={[styles.marker, { backgroundColor: color, transform: [{ translateX: Animated.subtract(marker, 3) }] }]} />}
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         {ticks.map((tick) => (

@@ -1,9 +1,9 @@
 // Running a play-along: Wonderwall (87 BPM, capo 2, 82 bars, beat 1 at 2.759 s, 235.3 s long) with its backing track.
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import wonderwallTrack from "../../../assets/songs/wonderwall.m4a";
-import { fakeAudioEngine } from "../../../fake-audio-engine";
-import { fakeBackend, wonderwall } from "../../../fake-backend";
+import wonderwallBackingTrack from "../../../assets/songs/wonderwall.m4a";
+import { installFakeAudioEngine } from "../../../fake-audio-engine";
+import { installFakeBackend, wonderwall } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { ExercisesScreen } from "../exercises/exercises-screen";
@@ -11,12 +11,12 @@ import { RunScreen } from "./run-screen";
 
 const advance = (seconds: number) => act(() => jest.advanceTimersByTime(seconds * 1000));
 
-let engine: ReturnType<typeof fakeAudioEngine>;
-let backend: ReturnType<typeof fakeBackend>;
+let engine: ReturnType<typeof installFakeAudioEngine>;
+let backend: ReturnType<typeof installFakeBackend>;
 
 /** Runs Wonderwall at `speedPercent`, on its own. */
 async function startWonderwall(speedPercent: number, metronomeOn = false) {
-  backend = fakeBackend([{ ...wonderwall, speedPercent, metronomeOn }]);
+  backend = installFakeBackend([{ ...wonderwall, speedPercent, metronomeOn }]);
   await renderRouter({ _layout: SessionLayout, index: ExercisesScreen, "run/[id]": RunScreen }, { initialUrl: `/run/${wonderwall.id}` });
   await screen.findByText("On its own");
 }
@@ -25,7 +25,7 @@ describe("a play-along run", () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    engine = fakeAudioEngine();
+    engine = installFakeAudioEngine();
   });
 
   it("shows the song at its speed, the current chord huge with its diagram, the next chord, the next 8 bars and the bar", async () => {
@@ -47,14 +47,14 @@ describe("a play-along run", () => {
     expect(screen.getByText("70 BPM")).toBeOnTheScreen();
   });
 
-  it("starts the track at its speed when the one-bar count-in is over, from its start", async () => {
+  it("starts the backing track at its speed when the one-bar count-in is over, from its start", async () => {
     await startWonderwall(80);
     await advance(1);
-    expect(engine.tracks).toHaveLength(1);
-    const [track] = engine.tracks;
-    expect(track).toMatchObject({ track: wonderwallTrack, rate: 0.8, from: 0, isStopped: false });
+    expect(engine.backingTracks).toHaveLength(1);
+    const [backingTrack] = engine.backingTracks;
+    expect(backingTrack).toMatchObject({ asset: wonderwallBackingTrack, speed: 0.8, from: 0, isStopped: false });
     // The count-in starts 0.1 s in and takes 4 beats at 69.6 BPM: 3.448 s.
-    expect(track!.at).toBeCloseTo(3.548, 3);
+    expect(backingTrack!.at).toBeCloseTo(3.548, 3);
   });
 
   it("follows the song: bar 20 is A7sus4, then Em7, the strip from it", async () => {
@@ -71,10 +71,10 @@ describe("a play-along run", () => {
     expect(screen.getByTestId("strip-bar-1")).toHaveStyle({ backgroundColor: colors.raised });
   });
 
-  it("clicks on the track's beats at 100 %: beat 1 of the song's first bar one bar after the track starts", async () => {
+  it("clicks on the backing track's beats at 100 %: beat 1 of the song's first bar one bar after the backing track starts", async () => {
     await startWonderwall(100, true);
     await advance(8);
-    const at = engine.tracks[0]!.at;
+    const at = engine.backingTracks[0]!.at;
     const clicks = engine.heardClicks();
     expect(clicks[4]!.time - at).toBeCloseTo(0, 3);
     expect(clicks[8]!.time - at).toBeCloseTo(2.759, 2);
@@ -82,34 +82,34 @@ describe("a play-along run", () => {
     expect(clicks[9]!.time - at).toBeCloseTo(2.759 + 60 / 87, 2);
   });
 
-  it("clicks on the track's beats at 50 %, where each second of the song takes two", async () => {
+  it("clicks on the backing track's beats at 50 %, where each second of the song takes two", async () => {
     await startWonderwall(50, true);
     await advance(14);
-    const at = engine.tracks[0]!.at;
-    expect(engine.tracks[0]!.rate).toBe(0.5);
+    const at = engine.backingTracks[0]!.at;
+    expect(engine.backingTracks[0]!.speed).toBe(0.5);
     const clicks = engine.heardClicks();
     expect(clicks[4]!.time - at).toBeCloseTo(0, 3);
     expect(clicks[8]!.time - at).toBeCloseTo(5.518, 2);
     expect(clicks[9]!.time - at).toBeCloseTo(5.518 + 120 / 87, 2);
   });
 
-  it("stops the track and the click together on pause, and goes on after a count-in from the bar it was in", async () => {
+  it("stops the backing track and the click together on pause, and goes on after a count-in from the bar it was in", async () => {
     await startWonderwall(80, true);
     await advance(73);
     await fireEvent.press(screen.getByRole("button", { name: "Pause" }));
-    expect(engine.tracks[0]!.isStopped).toBe(true);
+    expect(engine.backingTracks[0]!.isStopped).toBe(true);
     const heard = engine.heardClicks().length;
     await advance(10);
     expect(engine.heardClicks()).toHaveLength(heard);
-    expect(engine.tracks).toHaveLength(1);
+    expect(engine.backingTracks).toHaveLength(1);
 
     await fireEvent.press(screen.getAllByRole("button", { name: "Resume" })[0]!);
     await advance(1);
-    expect(engine.tracks).toHaveLength(2);
+    expect(engine.backingTracks).toHaveLength(2);
     // Beat 1 of bar 20, 55.17 s into the song, after the new count-in: resumed 83 s in, + 0.1 s + 3.448 s.
-    expect(engine.tracks[1]!.from).toBeCloseTo(55.172, 2);
-    expect(engine.tracks[1]!.rate).toBe(0.8);
-    expect(engine.tracks[1]!.at).toBeCloseTo(86.548, 2);
+    expect(engine.backingTracks[1]!.from).toBeCloseTo(55.172, 2);
+    expect(engine.backingTracks[1]!.speed).toBe(0.8);
+    expect(engine.backingTracks[1]!.at).toBeCloseTo(86.548, 2);
     expect(screen.getByText("Bar 20 / 82")).toBeOnTheScreen();
     expect(screen.getByTestId("time-left")).toHaveTextContent("3:46");
   });
@@ -118,9 +118,9 @@ describe("a play-along run", () => {
     await startWonderwall(80);
     await advance(73);
     await fireEvent.press(screen.getByRole("button", { name: "Restart" }));
-    expect(engine.tracks[0]!.isStopped).toBe(true);
+    expect(engine.backingTracks[0]!.isStopped).toBe(true);
     await advance(1);
-    expect(engine.tracks[1]).toMatchObject({ from: 0, isStopped: false });
+    expect(engine.backingTracks[1]).toMatchObject({ from: 0, isStopped: false });
     expect(screen.getByText("Bar 1 / 82")).toBeOnTheScreen();
     expect(screen.getByTestId("time-left")).toHaveTextContent("4:54");
   });
@@ -136,11 +136,11 @@ describe("a play-along run", () => {
     expect(backend.history[0]).toMatchObject({ result: "done", speedPercent: 80, bpm: 70 });
     expect(await screen.findByText("Saved")).toBeOnTheScreen();
     expect(screen.getByTestId("summary-row-1")).toHaveTextContent("01WonderwallDone");
-    expect(engine.tracks.every((track) => track.isStopped)).toBe(true);
+    expect(engine.backingTracks.every((backingTrack) => backingTrack.isStopped)).toBe(true);
   });
 
-  it("goes on with the click and the chords when the track cannot be played, and still saves done", async () => {
-    engine.breakTracks();
+  it("goes on with the click and the chords when the backing track cannot be played, and still saves done", async () => {
+    engine.breakBackingTracks();
     await startWonderwall(80);
     await advance(73);
     expect(screen.getByText("Bar 20 / 82")).toBeOnTheScreen();

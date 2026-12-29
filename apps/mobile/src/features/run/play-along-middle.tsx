@@ -20,7 +20,7 @@ export function PlayAlongMiddle({ exercise, elapsed }: { exercise: Extract<Exerc
           <Text testID="current-chord" numberOfLines={1} style={[typography.heading(64), { color: colors.accent, alignSelf: "flex-start" }]}>
             {at.chord}
           </Text>
-          <ChordDiagram name={at.chord} width={width * 0.5} strong />
+          <ChordDiagram name={at.chord} width={width * 0.5} isStrong />
         </View>
         <View style={{ flex: 1, alignItems: "center", gap: 2, paddingBottom: 6 }}>
           <Text style={typography.label}>Next</Text>

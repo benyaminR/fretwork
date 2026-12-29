@@ -101,7 +101,7 @@ export interface Song {
   artist: string;
   bpm: number;
   capo: number;
-  /** Seconds to beat 1 of the first full bar: each track starts with one empty bar. */
+  /** Seconds to beat 1 of the first full bar: each backing track starts with one empty bar. */
   firstBeatSeconds: number;
   lengthSeconds: number;
   bars: readonly Bar[];

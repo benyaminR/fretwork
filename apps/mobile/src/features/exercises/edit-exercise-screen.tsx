@@ -25,7 +25,7 @@ import { createExercise, deleteExercise, getExercise, getProgram, listPrograms, 
 import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
 import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
-import { announceExerciseChange } from "./exercise-changes";
+import { announceExerciseChanged } from "./exercise-changes";
 import { clock } from "../../lib/clock";
 import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
 import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
@@ -113,7 +113,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
         created.current = await (created.current ? updateExercise(created.current.id, body) : createExercise(body));
         if (programId !== undefined) await addToProgram(programId, created.current.id);
       }
-      announceExerciseChange();
+      announceExerciseChanged();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     });
@@ -129,7 +129,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
         onPress: () =>
           run(async () => {
             await deleteExercise(exercise.id);
-            announceExerciseChange();
+            announceExerciseChanged();
             router.dismissTo("/");
           }),
       },
@@ -166,7 +166,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
         <KindSettings draft={draft} change={change} />
         {draft.kind !== "playAlong" && (
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Field label="Duration" grow>
+            <Field label="Duration" isGrowing>
               <Stepper
                 name="Duration"
                 value={clock(draft.durationSeconds)}
@@ -176,7 +176,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
                 onMore={() => change({ durationSeconds: stepped(draft.durationSeconds, 1, exerciseLimits.durationSeconds) })}
               />
             </Field>
-            <Field label="Tempo" grow>
+            <Field label="Tempo" isGrowing>
               <Stepper
                 name="Tempo"
                 value={String(draft.bpm)}
@@ -197,7 +197,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
         </View>
         {hasTarget && draft.target !== null && (
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Field label="At least" grow>
+            <Field label="At least" isGrowing>
               <TextInput
                 accessibilityLabel="At least"
                 value={draft.target ? String(draft.target) : ""}
@@ -207,7 +207,7 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
                 style={[inputStyle, { fontFamily: mono }]}
               />
             </Field>
-            <Field label="Unit" grow>
+            <Field label="Unit" isGrowing>
               {draft.kind === "chordChanges" ? (
                 <Text accessibilityLabel="Unit" style={[inputStyle, { color: colors.muted }]}>
                   changes
@@ -255,7 +255,7 @@ function KindSettings({ draft, change }: { draft: ExerciseDraft; change: (patch:
             {[noteNames.slice(0, 6), noteNames.slice(6)].map((row) => (
               <View key={row[0]} style={{ flexDirection: "row", gap: 8 }}>
                 {row.map((note) => (
-                  <Chip key={note} label={note} isOn={draft.root === note} onPress={() => change({ root: note })} grow />
+                  <Chip key={note} label={note} isOn={draft.root === note} onPress={() => change({ root: note })} isGrowing />
                 ))}
               </View>
             ))}

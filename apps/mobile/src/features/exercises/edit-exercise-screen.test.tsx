@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, Keyboard, ScrollView, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { chordMemory, fakeBackend, gc, library, morningWarmUp, sundayJam } from "../../../fake-backend";
+import { chordMemory, installFakeBackend, gc, library, morningWarmUp, sundayJam } from "../../../fake-backend";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
 import { EditExerciseScreen } from "./edit-exercise-screen";
@@ -35,10 +35,10 @@ const startNew = async (button: string) => {
 };
 
 describe("EditExerciseScreen", () => {
-  let backend: ReturnType<typeof fakeBackend>;
+  let backend: ReturnType<typeof installFakeBackend>;
   beforeEach(async () => {
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    backend = fakeBackend();
+    backend = installFakeBackend();
     mockFocusEvents = true;
   });
 
@@ -256,7 +256,7 @@ describe("EditExerciseScreen", () => {
     });
 
     it("goes no faster than 250 BPM and no slower than 30", async () => {
-      backend = fakeBackend([{ ...gc, bpm: 250 }, { ...gc, id: 2, name: "Slow", bpm: 30 }]);
+      backend = installFakeBackend([{ ...gc, bpm: 250 }, { ...gc, id: 2, name: "Slow", bpm: 30 }]);
       await renderApp();
       await fireEvent.press(await screen.findByRole("button", { name: "G ↔ C" }));
       await press("Edit");
@@ -289,7 +289,7 @@ describe("EditExerciseScreen", () => {
 
     it("names the programs the exercise is in before deleting it, and takes it out of them", async () => {
       const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-      backend = fakeBackend(library, [morningWarmUp, { ...sundayJam, exerciseIds: [gc.id, gc.id] }, { id: 3, name: "Scales only", exerciseIds: [3] }]);
+      backend = installFakeBackend(library, [morningWarmUp, { ...sundayJam, exerciseIds: [gc.id, gc.id] }, { id: 3, name: "Scales only", exerciseIds: [3] }]);
       await openEditor(1, "G ↔ C");
       await press("Delete exercise");
       expect(alert).toHaveBeenCalledWith("Delete “G ↔ C”?", "It is also removed from “Morning warm-up”, “Sunday jam”. Its past results stay in your history.", expect.any(Array));
@@ -336,7 +336,7 @@ describe("EditExerciseScreen", () => {
       await renderApp("/edit-exercise?id=1");
       expect(await screen.findByText("Couldn't load")).toBeOnTheScreen();
       expect(screen.getByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
-      fakeBackend();
+      installFakeBackend();
       await press("Try again");
       expect(await screen.findByLabelText("Name")).toHaveDisplayValue("G ↔ C");
     });

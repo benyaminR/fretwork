@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import type { HistoryEntry } from "@fretwork/shared";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { chordMemory, fakeBackend, gc, historyEntryOf, historyNow, playedAt, wonderwall } from "../../../fake-backend";
+import { chordMemory, installFakeBackend, gc, historyEntryOf, historyNow, playedAt, wonderwall } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -17,7 +17,7 @@ const factOf = (label: string) => screen.getByTestId(`fact-${label}`);
 describe("ExerciseScreen", () => {
   beforeEach(async () => {
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
-    fakeBackend();
+    installFakeBackend();
   });
 
   it("shows chord changes: the kind as the title, the name, two big diagrams and the settings", async () => {
@@ -60,7 +60,7 @@ describe("ExerciseScreen", () => {
   });
 
   it("says no capo for a song without one", async () => {
-    fakeBackend([{ ...wonderwall, songId: "knockin", name: "Knockin' on Heaven's Door" }]);
+    installFakeBackend([{ ...wonderwall, songId: "knockin", name: "Knockin' on Heaven's Door" }]);
     await renderApp("/exercise/4");
     expect(await screen.findByText("Bob Dylan")).toBeOnTheScreen();
     expect(screen.getByText("69 BPM · no capo · 40 bars · 2:29")).toBeOnTheScreen();
@@ -77,10 +77,10 @@ describe("ExerciseScreen", () => {
 
   it("keeps a long name to three lines", async () => {
     const name = "Barre chord endurance: F to B♭ and back, slowly, without lifting the index finger";
-    fakeBackend([{ ...chordMemory, name, note: "" }]);
+    installFakeBackend([{ ...chordMemory, name, note: "" }]);
     await renderApp("/exercise/5");
     expect(await screen.findByRole("header", { name })).toHaveProp("numberOfLines", 3);
-    expect(screen.getByText("No note for this drill.")).toBeOnTheScreen();
+    expect(screen.getByText("No note for this exercise.")).toBeOnTheScreen();
   });
 
   it("goes back to Exercises", async () => {
@@ -98,7 +98,7 @@ describe("ExerciseScreen", () => {
   });
 
   it("says when the exercise isn't in the library, and that its past results stay", async () => {
-    fakeBackend([gc]);
+    installFakeBackend([gc]);
     await renderApp("/exercise/3");
     expect(await screen.findByText("Exercise not found")).toBeOnTheScreen();
     expect(screen.getByText("It may have been deleted. Its past results are still in History.")).toBeOnTheScreen();
@@ -112,7 +112,7 @@ describe("ExerciseScreen", () => {
     }) as jest.Mock;
     await renderApp("/exercise/3");
     expect(await screen.findByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
-    fakeBackend();
+    installFakeBackend();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("header", { name: "A minor pentatonic" })).toBeOnTheScreen();
   });
@@ -129,7 +129,7 @@ describe("ExerciseScreen", () => {
     });
 
     it("lists the exercise's own results, newest first, with the day and time, program or On its own, result and mark", async () => {
-      const { requests } = fakeBackend(undefined, [], [tuesday, saturday, today, otherExercise]);
+      const { requests } = installFakeBackend(undefined, [], [tuesday, saturday, today, otherExercise]);
       await renderApp("/exercise/1");
       expect(await screen.findByText("Past results")).toBeOnTheScreen();
       expect(await screen.findByTestId("past-result-7")).toBeOnTheScreen();
@@ -147,14 +147,14 @@ describe("ExerciseScreen", () => {
     });
 
     it("says nothing is there yet before the first result", async () => {
-      fakeBackend(undefined, [], [otherExercise]);
+      installFakeBackend(undefined, [], [otherExercise]);
       await renderApp("/exercise/1");
       expect(await screen.findByText("Nothing yet. Play it once and the result shows up here.")).toBeOnTheScreen();
       expect(screen.queryByTestId(/^past-result-/)).toBeNull();
     });
 
     it("says when the results can't load, and loads them again", async () => {
-      const { fetch } = fakeBackend(undefined, [], [today]);
+      const { fetch } = installFakeBackend(undefined, [], [today]);
       const answer = fetch.getMockImplementation()!;
       fetch.mockImplementation(async (url: string, init?: RequestInit) => (url.includes("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
       await renderApp("/exercise/1");

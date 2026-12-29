@@ -8,7 +8,7 @@ import { SignInScreen } from "./sign-in-screen";
 type Answer = { status: number; body?: unknown } | "unreachable";
 
 /** A fake backend: answers each path in turn, and keeps what it was sent. */
-function fakeBackend(answers: Record<string, Answer>) {
+function installFakeBackend(answers: Record<string, Answer>) {
   const sent: { url: string; method?: string; body?: unknown; authorization?: string }[] = [];
   globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -57,7 +57,7 @@ describe("SignInScreen", () => {
   });
 
   it("signs in, keeps the session and goes to Exercises", async () => {
-    const sent = fakeBackend({ "/auth/sign-in": { status: 200, body: { token: "token-1", email: "ana@example.com" } } });
+    const sent = installFakeBackend({ "/auth/sign-in": { status: 200, body: { token: "token-1", email: "ana@example.com" } } });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fillIn("Ana@Example.com ", "fretwork123");
@@ -69,7 +69,7 @@ describe("SignInScreen", () => {
   });
 
   it("shows the wrong-password message in red and stays", async () => {
-    fakeBackend({ "/auth/sign-in": { status: 401, body: { message: "Wrong email or password." } } });
+    installFakeBackend({ "/auth/sign-in": { status: 401, body: { message: "Wrong email or password." } } });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fillIn("ana@example.com", "wrong-one");
@@ -81,7 +81,7 @@ describe("SignInScreen", () => {
   });
 
   it("says the backend can't be reached when it doesn't answer", async () => {
-    fakeBackend({ "/auth/sign-in": "unreachable" });
+    installFakeBackend({ "/auth/sign-in": "unreachable" });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fillIn("ana@example.com", "fretwork123");
@@ -90,7 +90,7 @@ describe("SignInScreen", () => {
   });
 
   it("creates an account and goes to Exercises", async () => {
-    const sent = fakeBackend({ "/auth/sign-up": { status: 201, body: { token: "token-2", email: "bo@example.com" } } });
+    const sent = installFakeBackend({ "/auth/sign-up": { status: 201, body: { token: "token-2", email: "bo@example.com" } } });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fireEvent.press(screen.getByRole("button", { name: "New here? Create account" }));
@@ -105,7 +105,7 @@ describe("SignInScreen", () => {
   });
 
   it("shows the backend's message when creating an account is refused", async () => {
-    fakeBackend({ "/auth/sign-up": { status: 400, body: { message: "Password needs at least 8 characters." } } });
+    installFakeBackend({ "/auth/sign-up": { status: 400, body: { message: "Password needs at least 8 characters." } } });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fireEvent.press(screen.getByRole("button", { name: "New here? Create account" }));
@@ -115,7 +115,7 @@ describe("SignInScreen", () => {
   });
 
   it("switches back to signing in, and clears the error", async () => {
-    fakeBackend({ "/auth/sign-up": { status: 409, body: { message: "That email already has an account." } } });
+    installFakeBackend({ "/auth/sign-up": { status: 409, body: { message: "That email already has an account." } } });
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });
     await fireEvent.press(screen.getByRole("button", { name: "New here? Create account" }));

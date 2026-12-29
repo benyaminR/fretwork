@@ -33,7 +33,7 @@ export function SignInScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.ground, paddingTop: insets.top + 40, paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }}>
       <View style={{ flexDirection: "row", gap: 6, opacity: 0.9 }}>
-        <ChordDiagram name="G" width={64} strong />
+        <ChordDiagram name="G" width={64} isStrong />
         <ChordDiagram name="C" width={64} />
         <ChordDiagram name="D" width={64} />
       </View>

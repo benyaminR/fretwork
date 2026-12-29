@@ -12,7 +12,7 @@ import { colors, typography } from "../../theme";
 import { useLoaded } from "../exercises/use-loaded";
 import { timeLabel } from "../../lib/played-at";
 import { programLabel, resultLabel } from "../../lib/result-text";
-import { byDay } from "./history-days";
+import { groupByDay } from "./history-days";
 
 export function HistoryScreen() {
   const { loaded, retry } = useLoaded(useCallback(() => listHistory(), []));
@@ -26,7 +26,7 @@ export function HistoryScreen() {
           <EmptyState title="No practice yet" text="Play an exercise or a program. Every finished, skipped or stopped exercise is kept here." />
         ) : (
           <SectionList
-            sections={byDay(loaded.data, new Date())}
+            sections={groupByDay(loaded.data, new Date())}
             keyExtractor={(entry) => String(entry.id)}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
             stickySectionHeadersEnabled

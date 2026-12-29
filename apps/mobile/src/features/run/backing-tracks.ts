@@ -4,4 +4,4 @@ import knockin from "../../../assets/songs/knockin.m4a";
 import standByMe from "../../../assets/songs/standByMe.m4a";
 import wonderwall from "../../../assets/songs/wonderwall.m4a";
 
-export const songTracks: Record<SongId, number> = { wonderwall, knockin, standByMe };
+export const backingTracks: Record<SongId, number> = { wonderwall, knockin, standByMe };

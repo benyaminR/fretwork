@@ -94,9 +94,9 @@ function Row({
     },
     onResponderMove: (event: GestureResponderEvent) => swipeX.setValue(Math.min(0, swipedBy(event))),
     onResponderRelease: (event: GestureResponderEvent) => {
-      const opens = swipedBy(event) < -removeWidth / 2;
-      setIsOpen(opens);
-      Animated.spring(swipeX, { toValue: opens ? -removeWidth : 0, useNativeDriver: true, bounciness: 4 }).start();
+      const isOpening = swipedBy(event) < -removeWidth / 2;
+      setIsOpen(isOpening);
+      Animated.spring(swipeX, { toValue: isOpening ? -removeWidth : 0, useNativeDriver: true, bounciness: 4 }).start();
     },
   };
 

@@ -22,7 +22,7 @@ export function AddExerciseSheet({
   onAdd: (exercise: Exercise) => void;
   onNew: (kind: ExerciseKind) => void;
 }) {
-  const [lastAdded, setLastAdded] = useState<number>();
+  const [lastAddedId, setLastAddedId] = useState<number>();
   return (
     <Modal visible={isOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -67,7 +67,7 @@ export function AddExerciseSheet({
                     accessibilityRole="button"
                     accessibilityLabel={`Add ${exercise.name}`}
                     onPress={() => {
-                      setLastAdded(exercise.id);
+                      setLastAddedId(exercise.id);
                       onAdd(exercise);
                     }}
                     style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 10, borderBottomWidth: 0.5, borderColor: colors.line, opacity: pressed ? 0.7 : 1 })}
@@ -75,7 +75,7 @@ export function AddExerciseSheet({
                     <Text numberOfLines={1} style={[typography.body, { flex: 1 }]}>
                       {exercise.name}
                     </Text>
-                    <SymbolView name={lastAdded === exercise.id ? "checkmark.circle.fill" : "plus.circle.fill"} size={22} tintColor={colors.accent} />
+                    <SymbolView name={lastAddedId === exercise.id ? "checkmark.circle.fill" : "plus.circle.fill"} size={22} tintColor={colors.accent} />
                   </Pressable>
                 ))}
               </View>

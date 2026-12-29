@@ -3,7 +3,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 
-/** The samples of `file` and its rate, and `seconds(from, to)` to cut a stretch of it. */
+/** The samples of `file` and its sample rate, and `seconds(from, to)` to cut a stretch of it. */
 export function testSound(file: string) {
   const bytes = readFileSync(join(__dirname, "test-sounds", file));
   const sampleRate = bytes.readUInt32LE(24);

@@ -14,7 +14,7 @@ import { RoundButton } from "../../components/round-button";
 import { TopBar } from "../../components/top-bar";
 import { WideButton } from "../../components/wide-button";
 import { colors, typography } from "../../theme";
-import { onExerciseChange } from "../exercises/exercise-changes";
+import { onExerciseChanged } from "../exercises/exercise-changes";
 import { settingsLine } from "../exercises/exercise-text";
 import { useLoaded } from "../exercises/use-loaded";
 import { AddExerciseSheet } from "./add-exercise-sheet";
@@ -28,7 +28,7 @@ const rowHeight = 68;
 const rowGap = 8;
 
 /** A program as the screen keeps it: without an id until it is saved. */
-type Draft = Omit<Program, "id">;
+type ProgramDraft = Omit<Program, "id">;
 
 /** What a program saved without a name is called. */
 const unnamed = "New program";
@@ -55,7 +55,7 @@ export function ProgramScreen() {
 function ProgramEditor({ initial, library: initialLibrary }: { initial: Program | undefined; library: Exercise[] }) {
   const insets = useSafeAreaInsets();
   const [library, setLibrary] = useState(initialLibrary);
-  const [draft, setDraft] = useState<Draft>(() => ({ name: initial?.name ?? "", exerciseIds: initial ? exercisesOf(initial, initialLibrary).map((exercise) => exercise.id) : [] }));
+  const [draft, setDraft] = useState<ProgramDraft>(() => ({ name: initial?.name ?? "", exerciseIds: initial ? exercisesOf(initial, initialLibrary).map((exercise) => exercise.id) : [] }));
   const [savedId, setSavedId] = useState(initial?.id);
   const [isPicking, setIsPicking] = useState(false);
   const [error, setError] = useState<string>();
@@ -64,11 +64,11 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
   const savedName = useRef(initial?.name);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
-  const save = (next: Draft, { creates = next.exerciseIds.length > 0 } = {}): Promise<number | undefined> => {
+  const save = (next: ProgramDraft, { isCreatedWhenNew = next.exerciseIds.length > 0 } = {}): Promise<number | undefined> => {
     const job = saving.current.then(async () => {
       const body: ProgramRequest = { name: next.name.trim() || unnamed, exerciseIds: next.exerciseIds };
       const id = idOfSaved.current;
-      if (id === undefined && !creates) return undefined;
+      if (id === undefined && !isCreatedWhenNew) return undefined;
       const saved = id === undefined ? await createProgram(body) : await updateProgram(id, body);
       idOfSaved.current = saved.id;
       savedName.current = next.name;
@@ -80,7 +80,7 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
     return job;
   };
 
-  const change = (next: Draft) => {
+  const change = (next: ProgramDraft) => {
     setDraft(next);
     void save(next).catch(() => undefined);
   };
@@ -88,7 +88,7 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
   // A new exercise made in the editor is added to the program there: show it once the editor saved it.
   useEffect(
     () =>
-      onExerciseChange(() => {
+      onExerciseChanged(() => {
         const id = idOfSaved.current;
         saving.current = saving.current
           .then(() => Promise.all([id === undefined ? undefined : getProgram(id), listExercises()]))
@@ -135,12 +135,12 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
 
   const play = async () => {
     if (exercises.length === 0) return;
-    const id = await save(draft, { creates: true }).catch(() => undefined);
+    const id = await save(draft, { isCreatedWhenNew: true }).catch(() => undefined);
     if (id !== undefined) router.push(`/run/program/${id}`);
   };
 
   const makeNew = async (kind: Exercise["kind"]) => {
-    const id = await save(draft, { creates: true }).catch(() => undefined);
+    const id = await save(draft, { isCreatedWhenNew: true }).catch(() => undefined);
     if (id === undefined) return;
     setIsPicking(false);
     router.push({ pathname: "/edit-exercise", params: { kind, programId: id } });

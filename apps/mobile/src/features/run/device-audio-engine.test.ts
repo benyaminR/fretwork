@@ -21,7 +21,7 @@ const mockLibrary = {
   onAudioReady: undefined as undefined | ((event: { buffer: { sampleRate: number; getChannelData: (channel: number) => Float32Array } }) => void),
   recordingOptions: undefined as unknown,
   isRecording: false,
-  tracks: [] as { input: unknown; pitchCorrection: boolean; rate: number; startsAt?: number; offset?: number; isHeard: boolean; isStopped: boolean }[],
+  sources: [] as { input: unknown; pitchCorrection: boolean; playbackRate: number; startsAt?: number; offset?: number; isHeard: boolean; isStopped: boolean }[],
   decoded: [] as unknown[],
   /** Decoding fails while this is true. */
   isDecodeBroken: false,
@@ -82,21 +82,21 @@ jest.mock("react-native-audio-api", () => ({
       return { input, sampleRate: 48000, getChannelData: () => mockLibrary.fileSamples };
     }
     createBufferSource({ pitchCorrection }: { pitchCorrection: boolean }) {
-      const track = { input: undefined as unknown, pitchCorrection, rate: 1, startsAt: undefined as number | undefined, offset: undefined as number | undefined, isHeard: false, isStopped: false };
-      mockLibrary.tracks.push(track);
+      const source = { input: undefined as unknown, pitchCorrection, playbackRate: 1, startsAt: undefined as number | undefined, offset: undefined as number | undefined, isHeard: false, isStopped: false };
+      mockLibrary.sources.push(source);
       return {
         set buffer(buffer: { input: unknown }) {
-          track.input = buffer.input;
+          source.input = buffer.input;
         },
         playbackRate: {
-          set value(rate: number) {
-            track.rate = rate;
+          set value(playbackRate: number) {
+            source.playbackRate = playbackRate;
           },
         },
-        connect: (to: { isDestination?: boolean }) => (track.isHeard = !!to.isDestination),
+        connect: (to: { isDestination?: boolean }) => (source.isHeard = !!to.isDestination),
         getLatency: () => 0.05,
-        start: (at: number, offset: number) => Object.assign(track, { startsAt: at, offset }),
-        stop: () => (track.isStopped = true),
+        start: (at: number, offset: number) => Object.assign(source, { startsAt: at, offset }),
+        stop: () => (source.isStopped = true),
       };
     }
   },
@@ -122,7 +122,7 @@ beforeEach(() => {
   mockLibrary.isResumed = false;
   mockLibrary.currentTime = 0;
   mockLibrary.tones = [];
-  mockLibrary.tracks = [];
+  mockLibrary.sources = [];
   mockLibrary.decoded = [];
   mockLibrary.isDecodeBroken = false;
   mockLibrary.onAudioReady = undefined;
@@ -164,47 +164,47 @@ describe("the device's audio engine", () => {
     expect(mockLibrary.tones[0]!.isHeard).toBe(false);
   });
 
-  it("starts a track pitch-corrected at its speed through the speaker, early by its latency so that it sounds on time", async () => {
+  it("starts a backing track pitch-corrected at its speed through the speaker, early by its latency so that it sounds on time", async () => {
     const engine = deviceAudioEngine();
-    const track = await engine.startTrack(7, { at: 10, rate: 0.8, from: 0 });
-    expect(mockLibrary.tracks).toEqual([{ input: 7, pitchCorrection: true, rate: 0.8, startsAt: 9.95, offset: 0, isHeard: true, isStopped: false }]);
-    track.stop();
-    expect(mockLibrary.tracks[0]!.isStopped).toBe(true);
+    const backingTrack = await engine.startBackingTrack(7, { at: 10, speed: 0.8, from: 0 });
+    expect(mockLibrary.sources).toEqual([{ input: 7, pitchCorrection: true, playbackRate: 0.8, startsAt: 9.95, offset: 0, isHeard: true, isStopped: false }]);
+    backingTrack.stop();
+    expect(mockLibrary.sources[0]!.isStopped).toBe(true);
   });
 
-  it("goes on from a place in the track, and decodes each track once", async () => {
+  it("goes on from a place in the backing track, and decodes each backing track once", async () => {
     const engine = deviceAudioEngine();
-    await engine.startTrack(7, { at: 10, rate: 0.5, from: 0 });
-    await engine.startTrack(7, { at: 30, rate: 0.5, from: 22.07 });
-    expect(mockLibrary.tracks[1]).toMatchObject({ input: 7, rate: 0.5, startsAt: 29.95, offset: 22.07 });
+    await engine.startBackingTrack(7, { at: 10, speed: 0.5, from: 0 });
+    await engine.startBackingTrack(7, { at: 30, speed: 0.5, from: 22.07 });
+    expect(mockLibrary.sources[1]).toMatchObject({ input: 7, playbackRate: 0.5, startsAt: 29.95, offset: 22.07 });
     expect(mockLibrary.decoded).toEqual([7]);
   });
 
-  it("starts a track decoded too late for its time from where it should be by now, so that it is still on the beat", async () => {
+  it("starts a backing track decoded too late for its time from where it should be by now, so that it is still on the beat", async () => {
     const engine = deviceAudioEngine();
     mockLibrary.currentTime = 12;
-    await engine.startTrack(7, { at: 10, rate: 0.5, from: 4 });
-    expect(mockLibrary.tracks[0]).toMatchObject({ startsAt: 12, offset: 5.025 });
+    await engine.startBackingTrack(7, { at: 10, speed: 0.5, from: 4 });
+    expect(mockLibrary.sources[0]).toMatchObject({ startsAt: 12, offset: 5.025 });
   });
 
-  it("decodes a track again after it failed to", async () => {
+  it("decodes a backing track again after it failed to", async () => {
     const engine = deviceAudioEngine();
     mockLibrary.isDecodeBroken = true;
-    await expect(engine.startTrack(7, { at: 10, rate: 1, from: 0 })).rejects.toThrow("cannot decode");
+    await expect(engine.startBackingTrack(7, { at: 10, speed: 1, from: 0 })).rejects.toThrow("cannot decode");
     mockLibrary.isDecodeBroken = false;
-    await engine.startTrack(7, { at: 10, rate: 1, from: 0 });
+    await engine.startBackingTrack(7, { at: 10, speed: 1, from: 0 });
     expect(mockLibrary.decoded).toEqual([7, 7]);
   });
 
-  it("keeps only the last track decoded, so that the songs played don't pile up in memory", async () => {
+  it("keeps only the last backing track decoded, so that the songs played don't pile up in memory", async () => {
     const engine = deviceAudioEngine();
-    await engine.startTrack(7, { at: 10, rate: 1, from: 0 });
-    await engine.startTrack(8, { at: 10, rate: 1, from: 0 });
-    await engine.startTrack(7, { at: 10, rate: 1, from: 0 });
+    await engine.startBackingTrack(7, { at: 10, speed: 1, from: 0 });
+    await engine.startBackingTrack(8, { at: 10, speed: 1, from: 0 });
+    await engine.startBackingTrack(7, { at: 10, speed: 1, from: 0 });
     expect(mockLibrary.decoded).toEqual([7, 8, 7]);
   });
 
-  it("listens to one channel at the context's rate, and gives the mic's buffers, the first channel with its sample rate, until it stops listening", () => {
+  it("listens to one channel at the context's sample rate, and gives the mic's buffers, the first channel with its sample rate, until it stops listening", () => {
     const engine = deviceAudioEngine();
     const heard: [Float32Array, number][] = [];
     const stopListening = engine.listen((samples, sampleRate) => heard.push([samples, sampleRate]));

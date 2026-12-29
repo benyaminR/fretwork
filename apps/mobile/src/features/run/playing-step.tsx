@@ -18,7 +18,7 @@ import { WideButton } from "../../components/wide-button";
 import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./play-along";
 import { PlayAlongMiddle } from "./play-along-middle";
 import { ScaleMiddle } from "./scale-middle";
-import { songTracks } from "./song-tracks";
+import { backingTracks } from "./backing-tracks";
 import { useChordChanges } from "./use-chord-changes";
 import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
@@ -44,9 +44,9 @@ export function PlayingStep({
   onSkip?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
-  const countsChanges = exercise.kind === "chordChanges" && exercise.detectionOn;
-  const mic = useMic(checksNotes || countsChanges);
+  const isCheckingNotes = exercise.kind === "scale" && exercise.detectionOn;
+  const isCountingChanges = exercise.kind === "chordChanges" && exercise.detectionOn;
+  const mic = useMic(isCheckingNotes || isCountingChanges);
   // The count-in and the timer wait while the mic's question is open.
   const isWaitingForMic = mic === "unknown";
   const run = useRunClock({
@@ -59,8 +59,8 @@ export function PlayingStep({
   });
   const { shown, isPaused } = run;
   const isListening = !isPaused && !shown.isCountIn;
-  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, isListening);
-  const chordChanges = useChordChanges(countsChanges ? [exercise.chordA, exercise.chordB] : null, mic, isListening);
+  const notesHeard = useNotesHeard(isCheckingNotes ? exercise : null, mic, isListening);
+  const chordChanges = useChordChanges(isCountingChanges ? [exercise.chordA, exercise.chordB] : null, mic, isListening);
   const { heardChanges } = chordChanges;
   const restart = () => {
     run.restart();
@@ -96,7 +96,7 @@ export function PlayingStep({
           <View style={styles.notice}>
             <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
             <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>
-              {checksNotes ? "Mic off · no note check" : "Mic off · type the count at the end"}
+              {isCheckingNotes ? "Mic off · no note check" : "Mic off · type the count at the end"}
             </Text>
           </View>
         )}
@@ -105,7 +105,7 @@ export function PlayingStep({
       <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingBottom: 110 }}>
         <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>
           {exercise.kind === "scale" ? (
-            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
+            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={isCheckingNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
           ) : exercise.kind === "chordChanges" ? (
             <ChordChangesMiddle exercise={exercise} heard={chordChanges.heard} heardChanges={heardChanges} isCountIn={shown.isCountIn} />
           ) : (
@@ -139,14 +139,14 @@ export function PlayingStep({
 }
 
 /**
- * A play-along's clock: the click at the song's tempo at the speed (unrounded, on the track's beats), the track at the
+ * A play-along's clock: the click at the song's tempo at the speed (unrounded, on the backing track's beats), the backing track at the
  * speed, going on after a pause from beat 1 of its bar, and the screen drawn again when the bar or the chord changes.
  */
 function playAlongClock({ songId, speedPercent }: Extract<Exercise, { kind: "playAlong" }>) {
   const song = songs[songId];
   return {
     bpm: playAlongClickBpm(song, speedPercent),
-    track: { asset: songTracks[songId], rate: speedPercent / 100 },
+    backingTrack: { asset: backingTracks[songId], speed: speedPercent / 100 },
     resumePoint: (elapsed: number) => resumePoint(song, speedPercent, elapsed),
     elapsedKey: (elapsed: number) => {
       const at = playAlongAt(song, songSecondsAt(speedPercent, elapsed));
@@ -246,7 +246,7 @@ function ChordChangesMiddle({
               style={[styles.chordCard, { width: cardWidth, backgroundColor: isHeard ? colors.accentSoft : "transparent", borderColor: isHeard ? colors.accent : colors.line }]}
             >
               <Text style={[typography.heading(52), { color: isHeard ? colors.accent : colors.text }]}>{chord}</Text>
-              <ChordDiagram name={chord} width={cardWidth - 20} strong={isHeard} />
+              <ChordDiagram name={chord} width={cardWidth - 20} isStrong={isHeard} />
               <Text style={[typography.label, { color: colors.accent }]}>{isHeard ? "Hearing" : " "}</Text>
             </View>
           );
