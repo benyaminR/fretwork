@@ -18,8 +18,9 @@ const mockLibrary = {
   tones: [] as Tone[],
   permission: "Granted",
   onAudioReady: undefined as undefined | ((event: { buffer: { sampleRate: number; getChannelData: (channel: number) => Float32Array } }) => void),
+  recordingOptions: undefined as unknown,
   isRecording: false,
-  tracks: [] as { input: unknown; pitchCorrection: boolean; rate: number; startsAt?: number; isStopped: boolean }[],
+  tracks: [] as { input: unknown; pitchCorrection: boolean; rate: number; startsAt?: number; isHeard: boolean; isStopped: boolean }[],
 };
 
 jest.mock("react-native-audio-api", () => ({
@@ -70,7 +71,7 @@ jest.mock("react-native-audio-api", () => ({
       return { input };
     }
     createBufferSource({ pitchCorrection }: { pitchCorrection: boolean }) {
-      const track = { input: undefined as unknown, pitchCorrection, rate: 1, startsAt: undefined as number | undefined, isStopped: false };
+      const track = { input: undefined as unknown, pitchCorrection, rate: 1, startsAt: undefined as number | undefined, isHeard: false, isStopped: false };
       mockLibrary.tracks.push(track);
       return {
         set buffer(buffer: { input: unknown }) {
@@ -81,7 +82,7 @@ jest.mock("react-native-audio-api", () => ({
             track.rate = rate;
           },
         },
-        connect: () => undefined,
+        connect: (to: { isDestination?: boolean }) => (track.isHeard = !!to.isDestination),
         getLatency: () => 0.05,
         start: (at: number) => (track.startsAt = at),
         stop: () => (track.isStopped = true),
@@ -89,7 +90,8 @@ jest.mock("react-native-audio-api", () => ({
     }
   },
   AudioRecorder: class {
-    onAudioReady(_options: unknown, callback: typeof mockLibrary.onAudioReady) {
+    onAudioReady(options: unknown, callback: typeof mockLibrary.onAudioReady) {
+      mockLibrary.recordingOptions = options;
       mockLibrary.onAudioReady = callback;
     }
     clearOnAudioReady() {
@@ -111,6 +113,7 @@ beforeEach(() => {
   mockLibrary.tones = [];
   mockLibrary.tracks = [];
   mockLibrary.onAudioReady = undefined;
+  mockLibrary.recordingOptions = undefined;
   mockLibrary.isRecording = false;
 });
 
@@ -142,19 +145,20 @@ describe("the device's audio engine", () => {
     expect(mockLibrary.tones[0]!.isHeard).toBe(false);
   });
 
-  it("starts a track pitch-corrected at its speed, early by its latency so that it sounds on time", async () => {
+  it("starts a track pitch-corrected at its speed through the speaker, early by its latency so that it sounds on time", async () => {
     const engine = deviceAudioEngine();
     const track = await engine.startTrack("file:///wonderwall.m4a", { at: 10, rate: 0.8 });
-    expect(mockLibrary.tracks).toEqual([{ input: "file:///wonderwall.m4a", pitchCorrection: true, rate: 0.8, startsAt: 9.95, isStopped: false }]);
+    expect(mockLibrary.tracks).toEqual([{ input: "file:///wonderwall.m4a", pitchCorrection: true, rate: 0.8, startsAt: 9.95, isHeard: true, isStopped: false }]);
     track.stop();
     expect(mockLibrary.tracks[0]!.isStopped).toBe(true);
   });
 
-  it("gives the mic's buffers, the first channel with its sample rate, until it stops listening", () => {
+  it("listens to one channel at the context's rate, and gives the mic's buffers, the first channel with its sample rate, until it stops listening", () => {
     const engine = deviceAudioEngine();
     const heard: [Float32Array, number][] = [];
     const stopListening = engine.listen((samples, sampleRate) => heard.push([samples, sampleRate]));
     expect(mockLibrary.isRecording).toBe(true);
+    expect(mockLibrary.recordingOptions).toEqual({ sampleRate: 48000, bufferLength: 4096, channelCount: 1 });
     const samples = new Float32Array([0.1, -0.2]);
     mockLibrary.onAudioReady!({ buffer: { sampleRate: 44100, getChannelData: (channel) => (channel === 0 ? samples : new Float32Array()) } });
     expect(heard).toEqual([[samples, 44100]]);

@@ -20,6 +20,11 @@ const renderApp = (initialUrl = "/") =>
 /** Moves Jest's clock, and with it the fake engine's, on by `seconds`. */
 const advance = (seconds: number) => act(() => jest.advanceTimersByTime(seconds * 1000));
 const timeLeft = () => screen.getByTestId("time-left");
+/** Moves on to just before the next click, once it is scheduled ahead but not yet heard. */
+async function advanceToJustBeforeNextClick() {
+  const lastHeard = engine.heardClicks().at(-1)!.time;
+  await advance(lastHeard + 1 - 0.04 - engine.now());
+}
 
 let engine: ReturnType<typeof fakeAudioEngine>;
 let backend: ReturnType<typeof fakeBackend>;
@@ -139,6 +144,17 @@ describe("RunScreen", () => {
     expect(timeLeft()).toHaveTextContent("1:53");
   });
 
+  it("takes back the click already scheduled when it pauses, and keeps the clicks heard", async () => {
+    await startChordMemory();
+    await advance(9.5);
+    await advanceToJustBeforeNextClick();
+    const heardBeforePause = engine.heardClicks();
+    expect(heardBeforePause).toHaveLength(10);
+    await fireEvent.press(screen.getByRole("button", { name: "Pause" }));
+    await advance(5);
+    expect(engine.heardClicks()).toEqual(heardBeforePause);
+  });
+
   it("turns the click off and on, while the count-in's clicks always sound", async () => {
     await startChordMemory();
     const toggle = screen.getByRole("switch", { name: "Click" });
@@ -181,6 +197,18 @@ describe("RunScreen", () => {
     expect(historyRequests()).toEqual([]);
   });
 
+  it("takes back the click already scheduled when it restarts, the count-in starting afresh", async () => {
+    await startChordMemory();
+    await advance(9.5);
+    await advanceToJustBeforeNextClick();
+    const heardBeforeRestart = engine.heardClicks();
+    await fireEvent.press(screen.getByRole("button", { name: "Restart" }));
+    await advance(0.08);
+    expect(engine.heardClicks()).toEqual(heardBeforeRestart);
+    await advance(3.5);
+    expect(engine.heardClicks().slice(heardBeforeRestart.length).map((click) => click.isAccent)).toEqual([true, false, false, false]);
+  });
+
   it("restarts from the paused layer", async () => {
     await startChordMemory();
     await advance(20);
@@ -216,7 +244,9 @@ describe("RunScreen", () => {
   it("stops: saves a stopped entry, silences the metronome and shows the summary", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await startChordMemory();
-    await advance(10);
+    await advance(9.5);
+    await advanceToJustBeforeNextClick();
+    const heardBeforeStop = engine.heardClicks();
     await fireEvent.press(screen.getByRole("button", { name: "Stop" }));
     await answerStop(alert, "Stop");
     expect(historyRequests()).toEqual([{ method: "POST", path: "/history", body: { exerciseId: chordMemory.id, programName: null, status: "stopped", result: null } }]);
@@ -226,9 +256,8 @@ describe("RunScreen", () => {
     expect(screen.getByTestId("targets-hit")).toHaveTextContent("0/1Targets hit");
     expect(screen.getByTestId("summary-row-1")).toHaveTextContent("01Chord memoryStopped");
     expect(screen.getByRole("image", { name: "Stopped" })).toBeOnTheScreen();
-    const clicksAtStop = engine.heardClicks().length;
     await advance(10);
-    expect(engine.heardClicks()).toHaveLength(clicksAtStop);
+    expect(engine.heardClicks()).toEqual(heardBeforeStop);
   });
 
   it("asks for the count when the time is up, and saves it: short of the target", async () => {

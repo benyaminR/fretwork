@@ -60,16 +60,13 @@ function Run({ exercise }: { exercise: Exercise }) {
     }
   };
 
-  const askStop = (stopClock = () => {}) =>
+  const askStop = () =>
     Alert.alert("Stop exercise?", "It's saved as stopped.", [
       { text: "Keep playing", style: "cancel" },
       {
         text: "Stop",
         style: "destructive",
-        onPress: () => {
-          stopClock();
-          void save({ status: "stopped", result: null });
-        },
+        onPress: () => void save({ status: "stopped", result: null }),
       },
     ]);
 
@@ -84,7 +81,7 @@ function Run({ exercise }: { exercise: Exercise }) {
         />
       );
     case "endStep":
-      return <EndStep exercise={exercise} onSave={(count) => void save({ status: "finished", result: count })} onAskStop={() => askStop()} />;
+      return <EndStep exercise={exercise} onSave={(count) => void save({ status: "finished", result: count })} onAskStop={askStop} />;
     case "saving":
       return (
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: colors.ground }}>

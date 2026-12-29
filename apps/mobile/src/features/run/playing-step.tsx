@@ -26,13 +26,11 @@ export function PlayingStep({
   bpm: number;
   durationSeconds: number;
   onTimeUp: () => void;
-  /** Asks whether to stop, and calls `stopClock` before it saves. */
-  onAskStop: (stopClock: () => void) => void;
+  onAskStop: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp });
   const { shown, isPaused } = run;
-  const askStop = () => onAskStop(run.stop);
   const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -41,7 +39,7 @@ export function PlayingStep({
           <View testID="progress" style={{ height: 4, width: `${progress * 100}%`, backgroundColor: colors.accent }} />
         </View>
         <View style={styles.top}>
-          <RoundButton symbol="xmark" label="Stop" size={40} onPress={askStop} />
+          <RoundButton symbol="xmark" label="Stop" size={40} onPress={onAskStop} />
           <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
             <Text numberOfLines={1} style={typography.label}>
               On its own
@@ -73,7 +71,7 @@ export function PlayingStep({
         </FloatingBar>
       </View>
 
-      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={askStop} />}
+      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
     </View>
   );
 }
