@@ -1,6 +1,6 @@
 // The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo;
-// the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause and the
-// click; and the dim paused layer.
+// the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause, Skip (in
+// a program) and the click; and the dim paused layer.
 import { songs, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
@@ -22,14 +22,20 @@ export function PlayingStep({
   exercise,
   bpm,
   durationSeconds,
+  where = "On its own",
   onTimeUp,
   onAskStop,
+  onSkip,
 }: {
   exercise: Exercise;
   bpm: number;
   durationSeconds: number;
+  /** "On its own", or the program and how far into it, such as "Morning warm-up · 2/4". */
+  where?: string;
   onTimeUp: () => void;
   onAskStop: () => void;
+  /** Only in a program: skips the exercise. */
+  onSkip?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp, ...(exercise.kind === "playAlong" && playAlongClock(exercise)) });
@@ -45,7 +51,7 @@ export function PlayingStep({
           <RoundButton symbol="xmark" label="Stop" size={40} onPress={onAskStop} />
           <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
             <Text numberOfLines={1} style={typography.label}>
-              On its own
+              {where}
             </Text>
             <Text numberOfLines={1} style={{ color: colors.text, fontSize: 16, fontWeight: "800" }}>
               {exercise.name}
@@ -72,11 +78,12 @@ export function PlayingStep({
         <FloatingBar>
           <RoundButton symbol="arrow.counterclockwise" label="Restart" tone="plain" size={52} onPress={run.restart} />
           <RoundButton symbol={isPaused ? "play.fill" : "pause.fill"} label={isPaused ? "Resume" : "Pause"} tone="accent" size={64} onPress={isPaused ? run.resume : run.pause} />
+          {onSkip && <RoundButton symbol="forward.end.fill" label="Skip" tone="plain" size={52} onPress={onSkip} />}
           <ClickToggle isOn={run.isClickOn} onPress={run.toggleClick} />
         </FloatingBar>
       </View>
 
-      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
+      {isPaused && <PausedLayer shown={shown} stopTitle={onSkip ? "Stop program" : "Stop exercise"} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
     </View>
   );
 }
@@ -209,8 +216,8 @@ function ClickToggle({ isOn, onPress }: { isOn: boolean; onPress: () => void }) 
   );
 }
 
-/** The dim layer over a paused run: the time left, and Resume, Restart exercise and Stop exercise. */
-function PausedLayer({ shown, onResume, onRestart, onStop }: { shown: RunShown; onResume: () => void; onRestart: () => void; onStop: () => void }) {
+/** The dim layer over a paused run: the time left, and Resume, Restart exercise and Stop exercise (or Stop program). */
+function PausedLayer({ shown, stopTitle, onResume, onRestart, onStop }: { shown: RunShown; stopTitle: string; onResume: () => void; onRestart: () => void; onStop: () => void }) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 }]}>
       <Text style={[typography.label, { color: colors.accent }]}>Paused</Text>
@@ -221,7 +228,7 @@ function PausedLayer({ shown, onResume, onRestart, onStop }: { shown: RunShown; 
       <View style={{ alignSelf: "stretch", gap: 10, marginTop: 10 }}>
         <WideButton title="Resume" symbol="play.fill" onPress={onResume} />
         <WideButton title="Restart exercise" tone="raised" symbol="arrow.counterclockwise" onPress={onRestart} />
-        <WideButton title="Stop exercise" tone="bad" onPress={onStop} />
+        <WideButton title={stopTitle} tone="bad" onPress={onStop} />
       </View>
     </View>
   );

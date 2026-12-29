@@ -48,7 +48,7 @@ export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: ()
 }
 
 /** A result's mark: stopped or skipped, the target missed, or done and hit. */
-function Mark({ entry }: { entry: Pick<HistoryEntry, "status" | "hit" | "result"> }) {
+export function Mark({ entry }: { entry: Pick<HistoryEntry, "status" | "hit" | "result"> }) {
   const [symbol, color, label]: [SymbolViewProps["name"], string, string] =
     entry.status === "stopped"
       ? ["stop.circle", colors.muted, "Stopped"]

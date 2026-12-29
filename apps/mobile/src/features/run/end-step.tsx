@@ -10,7 +10,7 @@ import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
 import { targetLine } from "./run-text";
 
-export function EndStep({ exercise, onSave, onAskStop }: { exercise: Exercise; onSave: (count: number) => void; onAskStop: () => void }) {
+export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: { exercise: Exercise; where?: string; onSave: (count: number) => void; onAskStop: () => void }) {
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState("");
   const count = Number(value);
@@ -23,7 +23,7 @@ export function EndStep({ exercise, onSave, onAskStop }: { exercise: Exercise; o
       <View style={styles.top}>
         <RoundButton symbol="xmark" label="Stop" size={40} onPress={onAskStop} />
         <Text numberOfLines={1} style={[typography.label, { flex: 1, textAlign: "center" }]}>
-          On its own
+          {where}
         </Text>
         <View style={{ width: 40 }} />
       </View>

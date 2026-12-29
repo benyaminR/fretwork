@@ -1,6 +1,6 @@
 // A fake backend for the screen tests: it answers fetch from an in-memory library, checking bodies with the shared
 // schemas as the real one does, and keeps every request it was sent.
-import { exerciseRequest, historyEntryRequest, runTiming, type Exercise, type HistoryEntry } from "@fretwork/shared";
+import { exerciseRequest, historyEntryRequest, programRequest, runTiming, type Exercise, type HistoryEntry, type Program } from "@fretwork/shared";
 
 type Of<Kind extends Exercise["kind"]> = Extract<Exercise, { kind: Kind }>;
 
@@ -14,6 +14,9 @@ export const chromaticWarmUp: Of<"custom"> = { id: 6, kind: "custom", name: "Chr
 
 export const library = [gc, gd, aMinorPentatonic, wonderwall, chordMemory, chromaticWarmUp];
 
+export const morningWarmUp: Program = { id: 1, name: "Morning warm-up", exerciseIds: [chromaticWarmUp.id, gc.id, aMinorPentatonic.id, chordMemory.id] };
+export const sundayJam: Program = { id: 2, name: "Sunday jam", exerciseIds: [wonderwall.id, gd.id] };
+
 export interface SentRequest {
   method: string;
   path: string;
@@ -23,9 +26,11 @@ export interface SentRequest {
 const answer = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 const notFound = () => answer(404, { message: "That exercise isn't in your library." });
 
-/** Puts a fake backend in place of fetch, holding `exercises`. */
-export function fakeBackend(exercises: Exercise[] = library) {
+/** Puts a fake backend in place of fetch, holding `exercises` and `programs`. */
+export function fakeBackend(exercises: Exercise[] = library, programs: Program[] = []) {
   const saved = exercises.map((exercise) => ({ ...exercise }));
+  const savedPrograms = programs.map((program) => ({ ...program, exerciseIds: [...program.exerciseIds] }));
+  let nextProgramId = Math.max(0, ...savedPrograms.map((program) => program.id)) + 1;
   const requests: SentRequest[] = [];
   const history: HistoryEntry[] = [];
   let nextId = Math.max(0, ...saved.map((exercise) => exercise.id)) + 1;
@@ -37,6 +42,7 @@ export function fakeBackend(exercises: Exercise[] = library) {
     if (path === "/auth/sign-in") return answer(200, { token: "token-1", email: "ana@example.com" });
     if (path === "/auth/sign-out") return answer(204);
     if (path === "/exercises" && method === "GET") return answer(200, saved);
+    if (path.startsWith("/programs")) return programAnswer(method, path, body);
     if (path === "/history" && method === "POST") {
       const parsed = historyEntryRequest.safeParse(body);
       if (!parsed.success) return answer(400, { message: parsed.error.issues[0]!.message });
@@ -84,10 +90,36 @@ export function fakeBackend(exercises: Exercise[] = library) {
     if (index === -1) return notFound();
     if (method === "DELETE") {
       saved.splice(index, 1);
+      for (const program of savedPrograms) program.exerciseIds = program.exerciseIds.filter((each) => each !== id);
       return answer(204);
     }
     return answer(200, saved[index]);
   });
+  function programAnswer(method: string, path: string, body: unknown) {
+    if (path === "/programs" && method === "GET") return answer(200, savedPrograms);
+    const id = Number(/^\/programs\/(\d+)$/.exec(path)?.[1]);
+    const index = savedPrograms.findIndex((program) => program.id === id);
+    if (method === "POST" || method === "PUT") {
+      const parsed = programRequest.safeParse(body);
+      if (!parsed.success) return answer(400, { message: parsed.error.issues[0]!.message });
+      if (!parsed.data.exerciseIds.every((exerciseId) => saved.some((exercise) => exercise.id === exerciseId))) return answer(400, { message: "Add exercises from your library." });
+      if (method === "POST") {
+        const program = { id: nextProgramId++, ...parsed.data };
+        savedPrograms.push(program);
+        return answer(201, program);
+      }
+      if (index === -1) return answer(404, { message: "That program isn't one of yours." });
+      savedPrograms[index] = { id, ...parsed.data };
+      return answer(200, savedPrograms[index]);
+    }
+    if (index === -1) return answer(404, { message: "That program isn't one of yours." });
+    if (method === "DELETE") {
+      savedPrograms.splice(index, 1);
+      return answer(204);
+    }
+    return answer(200, savedPrograms[index]);
+  }
+
   globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
-  return { saved, requests, history, fetch };
+  return { saved, savedPrograms, requests, history, fetch };
 }

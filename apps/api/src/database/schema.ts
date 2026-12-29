@@ -66,3 +66,24 @@ export const historyEntries = sqliteTable("history_entries", {
   bpm: integer("bpm").notNull(),
   speedPercent: integer("speed_percent"),
 });
+
+/** A named, ordered list of exercises of one account's library. */
+export const programs = sqliteTable("programs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  accountId: integer("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+});
+
+/** One exercise of a program at its place; the same exercise may come more than once. Deleting the exercise deletes its items. */
+export const programItems = sqliteTable("program_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  programId: integer("program_id")
+    .notNull()
+    .references(() => programs.id, { onDelete: "cascade" }),
+  exerciseId: integer("exercise_id")
+    .notNull()
+    .references(() => exercises.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+});
