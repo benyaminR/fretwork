@@ -15,7 +15,7 @@
         "NSMicrophoneUsageDescription": "Fretwork listens to your guitar to count changes, check notes and tune."
       }
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": ["expo-router", "expo-status-bar", "expo-secure-store"],
     "experiments": {
       "typedRoutes": true
     }
