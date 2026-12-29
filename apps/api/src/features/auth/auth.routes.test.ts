@@ -34,7 +34,7 @@ describe("auth routes", () => {
     it("never stores the password itself, and salts each hash", async () => {
       await signUp("ana@example.com", "fretwork123");
       await signUp("bo@example.com", "fretwork123");
-      const rows = database.$client.prepare("SELECT * FROM users").all() as Record<string, unknown>[];
+      const rows = database.$client.prepare("SELECT * FROM accounts").all() as Record<string, unknown>[];
       expect(JSON.stringify(rows)).not.toContain("fretwork123");
       expect(rows[0]!.password_hash).not.toBe(rows[1]!.password_hash);
     });
@@ -44,6 +44,12 @@ describe("auth routes", () => {
       const response = await signUp("ANA@example.com", "another-password");
       expect(response.statusCode).toBe(409);
       expect(response.json()).toEqual({ message: "That email already has an account." });
+    });
+
+    it("gives the second of two sign-ups at once with the same email the taken-email answer", async () => {
+      const answers = await Promise.all([signUp("ana@example.com", "fretwork123"), signUp("ana@example.com", "fretwork456")]);
+      expect(answers.map((response) => response.statusCode).sort()).toEqual([201, 409]);
+      expect(answers.find((response) => response.statusCode === 409)!.json()).toEqual({ message: "That email already has an account." });
     });
 
     it("refuses a password under 8 characters", async () => {
@@ -66,6 +72,13 @@ describe("auth routes", () => {
       const response = await signUp("ana", "fretwork123");
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual({ message: "Enter your email address." });
+    });
+
+    it("never stores the session's token itself", async () => {
+      const { token } = (await signUp("ana@example.com", "fretwork123")).json();
+      const rows = database.$client.prepare("SELECT * FROM sessions").all();
+      expect(rows).toHaveLength(1);
+      expect(JSON.stringify(rows)).not.toContain(token);
     });
   });
 

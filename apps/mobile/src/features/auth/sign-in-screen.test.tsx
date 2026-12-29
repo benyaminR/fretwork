@@ -41,6 +41,13 @@ describe("SignInScreen", () => {
     expect(screen.queryByText(/forgot/i)).toBeNull();
   });
 
+  it("opens on sign-in when the keychain can't be read", async () => {
+    const read = jest.spyOn(SecureStore, "getItemAsync").mockRejectedValueOnce(new Error("Keychain locked"));
+    await renderApp();
+    expect(await screen.findByRole("header", { name: "Fretwork" })).toBeOnTheScreen();
+    read.mockRestore();
+  });
+
   it("shows the chord diagrams of G, C and D", async () => {
     await renderApp();
     await screen.findByRole("header", { name: "Fretwork" });

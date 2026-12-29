@@ -1,22 +1,22 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../database/database";
-import { sessions, users } from "../../database/schema";
+import { accounts, sessions } from "../../database/schema";
 
-export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
+export type AccountRow = typeof accounts.$inferSelect;
+export type NewAccountRow = typeof accounts.$inferInsert;
 
 /** Every query of accounts and sessions. */
 export function authRepository(database: Database) {
   return {
-    findUserByEmail: (email: string): User | undefined => database.select().from(users).where(eq(users.email, email)).get(),
-    insertUser: (user: NewUser): User => database.insert(users).values(user).returning().get(),
-    insertSession: (token: string, userId: number) => {
-      database.insert(sessions).values({ token, userId }).run();
+    findAccountByEmail: (email: string): AccountRow | undefined => database.select().from(accounts).where(eq(accounts.email, email)).get(),
+    insertAccount: (account: NewAccountRow): AccountRow => database.insert(accounts).values(account).returning().get(),
+    insertSession: (tokenHash: string, accountId: number) => {
+      database.insert(sessions).values({ tokenHash, accountId }).run();
     },
-    findUserOfSession: (token: string): User | undefined =>
-      database.select({ user: users }).from(sessions).innerJoin(users, eq(sessions.userId, users.id)).where(eq(sessions.token, token)).get()?.user,
-    deleteSession: (token: string) => {
-      database.delete(sessions).where(eq(sessions.token, token)).run();
+    findAccountOfSession: (tokenHash: string): AccountRow | undefined =>
+      database.select({ account: accounts }).from(sessions).innerJoin(accounts, eq(sessions.accountId, accounts.id)).where(eq(sessions.tokenHash, tokenHash)).get()?.account,
+    deleteSession: (tokenHash: string) => {
+      database.delete(sessions).where(eq(sessions.tokenHash, tokenHash)).run();
     },
   };
 }

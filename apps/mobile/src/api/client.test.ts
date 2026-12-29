@@ -42,6 +42,11 @@ describe("request", () => {
     await expect(request("/me")).rejects.toMatchObject({ message: "Something went wrong. Try again.", status: 500 });
   });
 
+  it("gives the plain message, not the schema's, when an answer isn't what was asked for", async () => {
+    globalThis.fetch = answer(200, { email: "ana@example.com" }) as jest.Mock;
+    await expect(signIn({ email: "ana@example.com", password: "fretwork123" })).rejects.toMatchObject({ message: "Something went wrong. Try again.", status: 200 });
+  });
+
   it("says the backend can't be reached when fetch fails", async () => {
     globalThis.fetch = jest.fn(async () => {
       throw new TypeError("Network request failed");

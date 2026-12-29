@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authResponse, errorResponse, meResponse, signInRequest, signUpRequest } from "./auth";
+import { authResponse, meResponse, signInRequest, signUpRequest } from "./auth";
 
 describe("signUpRequest", () => {
   it("lower-cases and trims the email", () => {
@@ -37,13 +37,6 @@ describe("signInRequest", () => {
   it("refuses an empty password", () => {
     const result = signInRequest.safeParse({ email: "ana@example.com", password: "" });
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(["Enter your password."]);
-  });
-});
-
-describe("errorResponse", () => {
-  it("carries the words to show", () => {
-    expect(errorResponse.parse({ message: "Wrong email or password." })).toEqual({ message: "Wrong email or password." });
-    expect(errorResponse.safeParse({}).success).toBe(false);
   });
 });
 

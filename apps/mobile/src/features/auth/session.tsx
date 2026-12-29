@@ -1,5 +1,6 @@
 // Who is signed in, for every screen: read once from the keychain, then changed by signing in, up or out.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { SignInRequest, SignUpRequest } from "@fretwork/shared";
 import { signIn, signOut, signUp } from "../../api/client";
 import { forgetSession, keepSession, readSession, type Session } from "../../api/session-store";
 
@@ -7,8 +8,8 @@ export type SessionState = { status: "loading" } | { status: "signedOut" } | { s
 
 interface SessionValue {
   state: SessionState;
-  signIn(email: string, password: string): Promise<void>;
-  signUp(email: string, password: string): Promise<void>;
+  signIn(credentials: SignInRequest): Promise<void>;
+  signUp(credentials: SignUpRequest): Promise<void>;
   /** Ends the session on the backend when it answers, and always on the phone. */
   signOut(): Promise<void>;
 }
@@ -19,7 +20,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: "loading" });
 
   useEffect(() => {
-    readSession().then((session) => setState(session ? { status: "signedIn", email: session.email } : { status: "signedOut" }));
+    readSession()
+      .catch(() => undefined)
+      .then((session) => setState(session ? { status: "signedIn", email: session.email } : { status: "signedOut" }));
   }, []);
 
   const value = useMemo<SessionValue>(() => {
@@ -29,8 +32,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     return {
       state,
-      signIn: async (email, password) => start(await signIn({ email, password })),
-      signUp: async (email, password) => start(await signUp({ email, password })),
+      signIn: async (credentials) => start(await signIn(credentials)),
+      signUp: async (credentials) => start(await signUp(credentials)),
       signOut: async () => {
         await signOut().catch(() => undefined);
         await forgetSession();

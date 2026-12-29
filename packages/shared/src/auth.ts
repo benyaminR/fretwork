@@ -1,19 +1,23 @@
 import { z } from "zod";
 
+const enterEmail = "Enter your email address.";
+const shortPassword = "Password needs at least 8 characters.";
+const enterPassword = "Enter your password.";
+
 // Emails are kept trimmed and lower-cased, so that one address is one account.
-const email = z.string({ error: "Enter your email address." }).trim().toLowerCase().pipe(z.email({ error: "Enter your email address." }));
+const email = z.string({ error: enterEmail }).trim().toLowerCase().pipe(z.email({ error: enterEmail }));
 
 // POST /auth/sign-up
 export const signUpRequest = z.object({
   email,
-  password: z.string({ error: "Password needs at least 8 characters." }).min(8, { error: "Password needs at least 8 characters." }),
+  password: z.string({ error: shortPassword }).min(8, { error: shortPassword }),
 });
 export type SignUpRequest = z.infer<typeof signUpRequest>;
 
 // POST /auth/sign-in
 export const signInRequest = z.object({
   email,
-  password: z.string({ error: "Enter your password." }).min(1, { error: "Enter your password." }),
+  password: z.string({ error: enterPassword }).min(1, { error: enterPassword }),
 });
 export type SignInRequest = z.infer<typeof signInRequest>;
 
@@ -24,7 +28,3 @@ export type AuthResponse = z.infer<typeof authResponse>;
 // GET /me
 export const meResponse = z.object({ email: z.string() });
 export type MeResponse = z.infer<typeof meResponse>;
-
-// Every refused request: the words to show.
-export const errorResponse = z.object({ message: z.string() });
-export type ErrorResponse = z.infer<typeof errorResponse>;

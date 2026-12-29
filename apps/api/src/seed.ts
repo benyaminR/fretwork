@@ -8,7 +8,7 @@ export const testLogin = { email: "test@fretwork.test", password: "fretwork123" 
 const database = openDatabase(environment.databaseFile);
 let isNew = true;
 try {
-  await authService(database).signUp(testLogin.email, testLogin.password);
+  await authService(database).signUp(testLogin);
 } catch (error) {
   if (!(error instanceof AuthError && error.problem === "emailTaken")) throw error;
   isNew = false;

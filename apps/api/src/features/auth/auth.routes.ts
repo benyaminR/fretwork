@@ -33,7 +33,7 @@ export async function authRoutes(app: FastifyInstance) {
     reply.code(400).send({ message: result.error.issues[0]!.message } satisfies ErrorResponse);
   };
 
-  const answer = async (reply: FastifyReply, status: number, signedIn: () => Promise<AuthResponse>) => {
+  const sendSignedIn = async (reply: FastifyReply, status: number, signedIn: () => Promise<AuthResponse>) => {
     try {
       return reply.code(status).send(await signedIn());
     } catch (error) {
@@ -44,13 +44,13 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post("/auth/sign-up", async (request, reply) => {
     const body = parse(signUpRequest, request.body, reply);
-    if (body) return answer(reply, 201, () => auth.signUp(body.email, body.password));
+    if (body) return sendSignedIn(reply, 201, () => auth.signUp(body));
     return reply;
   });
 
   app.post("/auth/sign-in", async (request, reply) => {
     const body = parse(signInRequest, request.body, reply);
-    if (body) return answer(reply, 200, () => auth.signIn(body.email, body.password));
+    if (body) return sendSignedIn(reply, 200, () => auth.signIn(body));
     return reply;
   });
 

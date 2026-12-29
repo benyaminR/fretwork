@@ -1,7 +1,7 @@
 // Home: the Exercises title and the round buttons of its header. The library fills the rest.
 import { Alert, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RoundButton } from "../../components/round-button";
+import { RoundButton } from "./round-button";
 import { colors, typography } from "../../theme";
 import { useSession } from "../auth/session";
 

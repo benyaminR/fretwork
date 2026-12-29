@@ -5,6 +5,7 @@ import { readApiUrl } from "./api-url";
 import { readSession } from "./session-store";
 
 export const unreachableMessage = "Can't reach Fretwork. Is the server running?";
+const somethingWrongMessage = "Something went wrong. Try again.";
 
 export class ApiError extends Error {
   constructor(
@@ -34,8 +35,13 @@ export async function request<T = void>(path: string, { method = "GET", body, an
     throw new ApiError(unreachableMessage);
   }
   const json: unknown = await response.json().catch(() => undefined);
-  if (!response.ok) throw new ApiError(errorResponse.safeParse(json).data?.message ?? "Something went wrong. Try again.", response.status);
-  return answer ? answer.parse(json) : (undefined as T);
+  if (!response.ok) throw new ApiError(errorResponse.safeParse(json).data?.message ?? somethingWrongMessage, response.status);
+  if (!answer) return undefined as T;
+  try {
+    return answer.parse(json);
+  } catch {
+    throw new ApiError(somethingWrongMessage, response.status);
+  }
 }
 
 export const signIn = (body: SignInRequest) => request("/auth/sign-in", { method: "POST", body, answer: authResponse });

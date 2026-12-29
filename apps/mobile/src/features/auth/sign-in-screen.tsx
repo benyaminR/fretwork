@@ -21,7 +21,7 @@ export function SignInScreen() {
     setError(undefined);
     setIsBusy(true);
     try {
-      await (isNew ? session.signUp : session.signIn)(email.trim(), password);
+      await (isNew ? session.signUp : session.signIn)({ email: email.trim(), password });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (problem) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
