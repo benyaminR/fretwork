@@ -1,12 +1,3 @@
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { colors } from "../theme";
+import { SessionLayout } from "../features/auth/session-layout";
 
-export default function Layout() {
-  return (
-    <>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }} />
-    </>
-  );
-}
+export default SessionLayout;

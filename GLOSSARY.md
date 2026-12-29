@@ -2,6 +2,16 @@
 
 A personal guitar practice app: one guitarist keeps their own exercises, runs them alone or in programs with a metronome, and keeps a history of the results.
 
+## Signing in
+
+**Account**:
+One guitarist's email and password, and everything they keep: their library, programs and practice history.
+_Avoid_: User, profile
+
+**Session**:
+One signed-in device of an account, from Sign in or Create account until Sign out; its token goes with every request. Never a run.
+_Avoid_: Auth token
+
 ## The library
 
 **Exercise**:
