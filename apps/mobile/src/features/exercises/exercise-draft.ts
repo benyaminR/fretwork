@@ -1,6 +1,6 @@
 // The editor's draft: every field of every kind, so that the kind of a new exercise can change, and the request it
 // sends, with only the fields of its kind.
-import { scaleName, songs, type ChordName, type Exercise, type ExerciseKind, type ExerciseRequest, type NoteName, type ScaleType, type SongId } from "@fretwork/shared";
+import { chordChangesName, exerciseLimits, scaleName, songs, type ChordName, type Exercise, type ExerciseKind, type ExerciseRequest, type NoteName, type ScaleType, type SongId } from "@fretwork/shared";
 
 export interface ExerciseDraft {
   kind: ExerciseKind;
@@ -38,8 +38,11 @@ const base: Omit<ExerciseDraft, "kind"> = {
   note: "",
 };
 
+/** The target a chord-change or custom exercise starts with when its Target switch is turned on. */
+export const startingTarget = (kind: ExerciseKind) => (kind === "chordChanges" ? 30 : 10);
+
 const kindDefaults: Record<ExerciseKind, Partial<ExerciseDraft>> = {
-  chordChanges: { target: 30, unit: "changes" },
+  chordChanges: { target: startingTarget("chordChanges"), unit: "changes" },
   scale: { durationSeconds: 120 },
   playAlong: { metronomeOn: false },
   custom: { durationSeconds: 120 },
@@ -52,7 +55,7 @@ export const draftOf = (exercise: Exercise): ExerciseDraft => ({ ...newDraft(exe
 
 /** The name an exercise gets when none is typed: its chords, its scale or its song. */
 export function autoName(draft: ExerciseDraft): string {
-  if (draft.kind === "chordChanges") return `${draft.chordA} ↔ ${draft.chordB}`;
+  if (draft.kind === "chordChanges") return chordChangesName(draft.chordA, draft.chordB);
   if (draft.kind === "scale") return scaleName(draft.root, draft.scaleType);
   if (draft.kind === "playAlong") return songs[draft.songId].title;
   return "";
@@ -73,18 +76,7 @@ export function requestOf(draft: ExerciseDraft): ExerciseRequest {
   }
 }
 
-interface Limit {
-  min: number;
-  max: number;
-  step: number;
-}
-
-/** The steppers' limits, as the shared schemas take them. */
-export const limits = {
-  bpm: { min: 30, max: 250, step: 1 },
-  durationSeconds: { min: 15, max: 3600, step: 15 },
-  speedPercent: { min: 50, max: 100, step: 5 },
-} satisfies Record<string, Limit>;
+type Limit = (typeof exerciseLimits)[keyof typeof exerciseLimits];
 
 /** One step up (1) or down (-1), kept inside the limit. */
 export const stepped = (value: number, direction: 1 | -1, { min, max, step }: Limit) => Math.min(max, Math.max(min, value + direction * step));

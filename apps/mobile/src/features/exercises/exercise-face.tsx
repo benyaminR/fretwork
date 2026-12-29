@@ -54,7 +54,7 @@ export function TileFace({ exercise, width }: { exercise: Exercise; width: numbe
   }
 }
 
-/** The exercise drawn big: two chord diagrams, the scale's box, the song's chords, or the drill's note. */
+/** The exercise drawn big: two chord diagrams, the scale's box, the song's chords, or the exercise's note. */
 export function BigFace({ exercise }: { exercise: Exercise }) {
   const { width } = useWindowDimensions();
   switch (exercise.kind) {
@@ -81,7 +81,7 @@ export function BigFace({ exercise }: { exercise: Exercise }) {
       return (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
-            {songChords(song).map((chord) => (
+            {songChords(song).slice(0, 4).map((chord) => (
               <View key={chord} style={{ alignItems: "center" }}>
                 <Text style={{ color: colors.text, fontSize: 17, fontWeight: "900" }}>{chord}</Text>
                 <ChordDiagram name={chord} width={Math.min(84, (width - 64) / 4)} />
@@ -95,6 +95,6 @@ export function BigFace({ exercise }: { exercise: Exercise }) {
       );
     }
     case "custom":
-      return <Text style={{ color: colors.text, fontSize: 24, fontWeight: "700", lineHeight: 31, letterSpacing: -0.4 }}>{exercise.note || "No note for this drill."}</Text>;
+      return <Text style={{ color: colors.text, fontSize: 24, fontWeight: "700", lineHeight: 31, letterSpacing: -0.4 }}>{exercise.note || "No note for this exercise."}</Text>;
   }
 }

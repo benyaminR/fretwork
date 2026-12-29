@@ -19,14 +19,12 @@ try {
 // A test login seeded before the library existed gets the ready-made exercises now.
 let gotExercises = false;
 if (!isNew) {
-  const { token } = await auth.signIn(testLogin);
   const exercises = exercisesService(database);
-  const account = auth.accountOfToken(token)!;
+  const account = auth.accountOfEmail(testLogin.email)!;
   if (exercises.list(account.id).length === 0) {
     exercises.addReadyMade(account.id);
     gotExercises = true;
   }
-  auth.signOut(token);
 }
 database.$client.close();
 const login = isNew ? "was created with the ready-made exercises" : gotExercises ? "was already there and got the ready-made exercises" : "was already there";

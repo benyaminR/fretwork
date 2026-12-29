@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chordNames, chordShapes, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
+import { chordChangesName, chordNames, chordShapes, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
 
 describe("chordShapes", () => {
   it("holds the 14 built-in chords, in order", () => {
@@ -55,6 +55,7 @@ describe("notes and scale types", () => {
   });
 
   it("names a scale by its root and type", () => {
+    expect(chordChangesName("Am", "F#m")).toBe("Am ↔ F#m");
     expect(scaleName("A", "minorPentatonic")).toBe("A minor pentatonic");
     expect(scaleName("C", "major")).toBe("C major");
   });

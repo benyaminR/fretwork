@@ -5,6 +5,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { colors, typography } from "../../theme";
 import { WideButton } from "./wide-button";
 
+const stateTextStyle = { color: colors.muted, fontSize: 15, textAlign: "center", lineHeight: 21 } as const;
 const stateStyle = { alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 32, paddingVertical: 60 } as const;
 
 export function LoadingState() {
@@ -21,7 +22,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
     <View style={stateStyle}>
       <SymbolView name="wifi.exclamationmark" size={34} tintColor={colors.bad} weight="semibold" />
       <Text style={[typography.heading(22), { textAlign: "center" }]}>Couldn&apos;t load</Text>
-      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>{message}</Text>
+      <Text style={stateTextStyle}>{message}</Text>
       <WideButton title="Try again" tone="raised" symbol="arrow.clockwise" onPress={onRetry} />
     </View>
   );
@@ -31,7 +32,7 @@ export function EmptyState({ title, text, children }: { title: string; text: str
   return (
     <View style={stateStyle}>
       <Text style={[typography.heading(22), { textAlign: "center" }]}>{title}</Text>
-      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>{text}</Text>
+      <Text style={stateTextStyle}>{text}</Text>
       {children}
     </View>
   );

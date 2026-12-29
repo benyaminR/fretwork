@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exercise, exerciseKindNames, exerciseKinds, exerciseList, exerciseRequest } from "./exercises";
+import { exercise, exerciseKindNames, exerciseKinds, exerciseLimits, exerciseList, exerciseRequest } from "./exercises";
 
 const chordChanges = { kind: "chordChanges", name: "G ↔ C", durationSeconds: 60, bpm: 60, metronomeOn: true, detectionOn: true, target: 30, chordA: "G", chordB: "C" };
 const scale = { kind: "scale", name: "A minor pentatonic", durationSeconds: 120, bpm: 60, metronomeOn: true, detectionOn: true, root: "A", scaleType: "minorPentatonic" };
@@ -64,6 +64,10 @@ describe("exerciseRequest", () => {
     expect(messagesOf({ ...playAlong, speedPercent: 45 })).toEqual(["Speed is 50 to 100 % in steps of 5."]);
     expect(messagesOf({ ...playAlong, speedPercent: 105 })).toEqual(["Speed is 50 to 100 % in steps of 5."]);
     expect(messagesOf({ ...playAlong, speedPercent: 82 })).toEqual(["Speed is 50 to 100 % in steps of 5."]);
+  });
+
+  it("gives the editor the same limits, stepping a tempo by 1 BPM, a duration by 0:15 and a speed by 5 %", () => {
+    expect(exerciseLimits).toEqual({ bpm: { min: 30, max: 250, step: 1 }, durationSeconds: { min: 15, max: 3600, step: 15 }, speedPercent: { min: 50, max: 100, step: 5 } });
   });
 
   it("takes only a bundled song, a known root and a known scale type", () => {

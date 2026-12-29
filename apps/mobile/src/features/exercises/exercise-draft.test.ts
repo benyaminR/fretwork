@@ -1,5 +1,12 @@
-import type { Exercise } from "@fretwork/shared";
-import { autoName, draftOf, limits, newDraft, requestOf, stepped } from "./exercise-draft";
+import { exerciseLimits as limits, type Exercise } from "@fretwork/shared";
+import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped } from "./exercise-draft";
+
+describe("startingTarget", () => {
+  it("is 30 changes for chord changes and 10 for a custom exercise", () => {
+    expect(startingTarget("chordChanges")).toBe(30);
+    expect(startingTarget("custom")).toBe(10);
+  });
+});
 
 describe("newDraft", () => {
   it("starts chord changes at G ↔ C, 1:00, 60 BPM, mic on, at least 30 changes", () => {
@@ -67,7 +74,4 @@ describe("stepped", () => {
     expect(stepped(55, -1, limits.speedPercent)).toBe(50);
   });
 
-  it("knows the limits of the shared schemas", () => {
-    expect(limits).toEqual({ bpm: { min: 30, max: 250, step: 1 }, durationSeconds: { min: 15, max: 3600, step: 15 }, speedPercent: { min: 50, max: 100, step: 5 } });
-  });
 });

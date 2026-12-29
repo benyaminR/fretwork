@@ -6,6 +6,13 @@ export type ExerciseKind = (typeof exerciseKinds)[number];
 
 export const exerciseKindNames: Record<ExerciseKind, string> = { chordChanges: "Chord changes", scale: "Scales", playAlong: "Play-along", custom: "Custom" };
 
+/** The limits of a duration, a tempo and a play-along's speed, and the step the editor takes between them. */
+export const exerciseLimits = {
+  bpm: { min: 30, max: 250, step: 1 },
+  durationSeconds: { min: 15, max: 3600, step: 15 },
+  speedPercent: { min: 50, max: 100, step: 5 },
+};
+
 const giveName = "Give the exercise a name.";
 const tempoRange = "Tempo is 30 to 250 BPM.";
 const durationRange = "Duration is 0:15 to 60:00.";
@@ -13,8 +20,8 @@ const speedRange = "Speed is 50 to 100 % in steps of 5.";
 const wholeTarget = "The target is a whole number above 0.";
 
 const name = z.string({ error: giveName }).trim().min(1, { error: giveName }).max(200, { error: "Keep the name to 200 characters." });
-const durationSeconds = z.int({ error: durationRange }).min(15, { error: durationRange }).max(3600, { error: durationRange });
-const bpm = z.int({ error: tempoRange }).min(30, { error: tempoRange }).max(250, { error: tempoRange });
+const durationSeconds = z.int({ error: durationRange }).min(exerciseLimits.durationSeconds.min, { error: durationRange }).max(exerciseLimits.durationSeconds.max, { error: durationRange });
+const bpm = z.int({ error: tempoRange }).min(exerciseLimits.bpm.min, { error: tempoRange }).max(exerciseLimits.bpm.max, { error: tempoRange });
 const metronomeOn = z.boolean();
 const detectionOn = z.boolean();
 const target = z.int({ error: wholeTarget }).min(1, { error: wholeTarget }).nullable();
@@ -23,7 +30,7 @@ const chord = z.enum(chordNames, { error: "Pick a built-in chord." });
 const root = z.enum(noteNames, { error: "Pick a root note." });
 const scaleType = z.enum(scaleTypes, { error: "Pick a scale type." });
 const songId = z.enum(songIds, { error: "Pick one of the songs." });
-const speedPercent = z.int({ error: speedRange }).min(50, { error: speedRange }).max(100, { error: speedRange }).multipleOf(5, { error: speedRange });
+const speedPercent = z.int({ error: speedRange }).min(exerciseLimits.speedPercent.min, { error: speedRange }).max(exerciseLimits.speedPercent.max, { error: speedRange }).multipleOf(exerciseLimits.speedPercent.step, { error: speedRange });
 const unit = z.string().trim().max(40, { error: "Keep the unit to 40 characters." }).nullable();
 const note = z.string().max(2000, { error: "Keep the note to 2000 characters." });
 

@@ -4,6 +4,7 @@ import {
   chordNames,
   exerciseKindNames,
   exerciseKinds,
+  exerciseLimits,
   noteNames,
   playAlongBpm,
   playAlongSeconds,
@@ -22,7 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createExercise, deleteExercise, getExercise, updateExercise } from "../../api/client";
 import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
-import { autoName, draftOf, limits, newDraft, requestOf, stepped, type ExerciseDraft } from "./exercise-draft";
+import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
 import { clock, newExerciseTitles } from "./exercise-text";
 import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
 import { ErrorState, LoadingState } from "./list-state";
@@ -122,8 +123,8 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
                 value={clock(draft.durationSeconds)}
                 less="Shorter"
                 more="Longer"
-                onLess={() => change({ durationSeconds: stepped(draft.durationSeconds, -1, limits.durationSeconds) })}
-                onMore={() => change({ durationSeconds: stepped(draft.durationSeconds, 1, limits.durationSeconds) })}
+                onLess={() => change({ durationSeconds: stepped(draft.durationSeconds, -1, exerciseLimits.durationSeconds) })}
+                onMore={() => change({ durationSeconds: stepped(draft.durationSeconds, 1, exerciseLimits.durationSeconds) })}
               />
             </Field>
             <Field label="Tempo" grow>
@@ -133,8 +134,8 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
                 unit="BPM"
                 less="Slower"
                 more="Faster"
-                onLess={() => change({ bpm: stepped(draft.bpm, -1, limits.bpm) })}
-                onMore={() => change({ bpm: stepped(draft.bpm, 1, limits.bpm) })}
+                onLess={() => change({ bpm: stepped(draft.bpm, -1, exerciseLimits.bpm) })}
+                onMore={() => change({ bpm: stepped(draft.bpm, 1, exerciseLimits.bpm) })}
               />
             </Field>
           </View>
@@ -143,7 +144,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
           <Toggle label="Metronome on at start" isOn={draft.metronomeOn} onChange={(metronomeOn) => change({ metronomeOn })} />
           {draft.kind === "chordChanges" && <Toggle label="Count changes with the mic" isOn={draft.detectionOn} onChange={(detectionOn) => change({ detectionOn })} />}
           {draft.kind === "scale" && <Toggle label="Check notes with the mic" isOn={draft.detectionOn} onChange={(detectionOn) => change({ detectionOn })} />}
-          {hasTarget && <Toggle label="Target" isOn={draft.target !== null} onChange={(isOn) => change({ target: isOn ? (draft.kind === "chordChanges" ? 30 : 10) : null })} />}
+          {hasTarget && <Toggle label="Target" isOn={draft.target !== null} onChange={(isOn) => change({ target: isOn ? startingTarget(draft.kind) : null })} />}
         </View>
         {hasTarget && draft.target !== null && (
           <View style={{ flexDirection: "row", gap: 10 }}>
@@ -240,11 +241,11 @@ function KindSettings({ draft, change }: { draft: ExerciseDraft; change: (patch:
               value={`${draft.speedPercent}%`}
               less="Slower"
               more="Faster"
-              onLess={() => change({ speedPercent: stepped(draft.speedPercent, -1, limits.speedPercent) })}
-              onMore={() => change({ speedPercent: stepped(draft.speedPercent, 1, limits.speedPercent) })}
+              onLess={() => change({ speedPercent: stepped(draft.speedPercent, -1, exerciseLimits.speedPercent) })}
+              onMore={() => change({ speedPercent: stepped(draft.speedPercent, 1, exerciseLimits.speedPercent) })}
             />
             <Text style={{ color: colors.muted, fontSize: 13 }}>
-              Click at {playAlongBpm(song, draft.speedPercent)} BPM · {clock(playAlongSeconds(song, draft.speedPercent))} · pitch stays the same
+              Click at {playAlongBpm(song, draft.speedPercent)} BPM · {clock(playAlongSeconds(song, draft.speedPercent))} long · pitch stays the same
             </Text>
           </Field>
         </>

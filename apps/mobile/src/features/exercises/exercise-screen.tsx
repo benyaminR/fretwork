@@ -7,7 +7,7 @@ import { getExercise } from "../../api/client";
 import { colors, typography } from "../../theme";
 import { BigFace } from "./exercise-face";
 import { exerciseFacts } from "./exercise-text";
-import { ErrorState, LoadingState } from "./list-state";
+import { EmptyState, ErrorState, LoadingState } from "./list-state";
 import { RoundButton } from "./round-button";
 import { TopBar } from "./top-bar";
 import { useLoaded } from "./use-loaded";
@@ -24,7 +24,12 @@ export function ExerciseScreen() {
         right={exercise && <RoundButton symbol="pencil" label="Edit" size={40} onPress={() => router.push({ pathname: "/edit-exercise", params: { id: exercise.id } })} />}
       />
       {loaded.status === "loading" && <LoadingState />}
-      {loaded.status === "failed" && <ErrorState message={loaded.message} onRetry={retry} />}
+      {loaded.status === "failed" &&
+        (loaded.isMissing ? (
+          <EmptyState title="Exercise not found" text="It may have been deleted. Its past results are still in History." />
+        ) : (
+          <ErrorState message={loaded.message} onRetry={retry} />
+        ))}
       {exercise && <Details exercise={exercise} />}
     </View>
   );

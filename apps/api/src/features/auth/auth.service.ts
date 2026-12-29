@@ -60,6 +60,11 @@ export function authService(database: Database) {
 
     signOut: (token: string) => repository.deleteSession(tokenHashOf(token)),
 
+    accountOfEmail(email: string): Account | undefined {
+      const account = repository.findAccountByEmail(email);
+      return account && { id: account.id, email: account.email };
+    },
+
     accountOfToken(token: string): Account | undefined {
       const account = repository.findAccountOfSession(tokenHashOf(token));
       return account && { id: account.id, email: account.email };

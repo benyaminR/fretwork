@@ -1,5 +1,5 @@
 // The words and numbers an exercise is shown with, on its tile and its screen.
-import { playAlongBpm, playAlongSeconds, scaleName, songs, type Exercise, type ExerciseKind } from "@fretwork/shared";
+import { chordChangesName, playAlongBpm, playAlongSeconds, scaleName, songs, type Exercise, type ExerciseKind } from "@fretwork/shared";
 
 /** "1:00": minutes and two-digit seconds. */
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -32,7 +32,7 @@ export function exerciseFacts(exercise: Exercise): [string, string][] {
 
 /** Chord changes and scales show their name on the tile only when it says more than the chords or the scale. */
 export function hasOwnName(exercise: Exercise): boolean {
-  if (exercise.kind === "chordChanges") return exercise.name !== `${exercise.chordA} ↔ ${exercise.chordB}`;
+  if (exercise.kind === "chordChanges") return exercise.name !== chordChangesName(exercise.chordA, exercise.chordB);
   if (exercise.kind === "scale") return exercise.name.toLowerCase() !== scaleName(exercise.root, exercise.scaleType).toLowerCase();
   return false;
 }

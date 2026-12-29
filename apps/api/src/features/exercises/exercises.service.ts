@@ -1,4 +1,4 @@
-import { exercise, type Exercise, type ExerciseRequest } from "@fretwork/shared";
+import { chordChangesName, exercise, type Exercise, type ExerciseRequest } from "@fretwork/shared";
 import { exercisesRepository, type ExerciseRow, type NewExerciseRow } from "./exercises.repository";
 
 /** The database the repository opens on: the layer rules keep the service from importing it. */
@@ -16,7 +16,7 @@ export const readyMadeExercises: ExerciseRequest[] = [
       ["Em", "G"],
       ["Am", "C"],
     ] as const
-  ).map(([chordA, chordB]): ExerciseRequest => ({ kind: "chordChanges", name: `${chordA} ↔ ${chordB}`, durationSeconds: 60, bpm: 60, metronomeOn: true, detectionOn: true, target: 30, chordA, chordB })),
+  ).map(([chordA, chordB]): ExerciseRequest => ({ kind: "chordChanges", name: chordChangesName(chordA, chordB), durationSeconds: 60, bpm: 60, metronomeOn: true, detectionOn: true, target: 30, chordA, chordB })),
   ...(
     [
       ["A minor pentatonic", "A", "minorPentatonic"],

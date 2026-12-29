@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { aMinorPentatonic, chordMemory, fakeBackend, gc, wonderwall } from "../../../fake-backend";
+import { chordMemory, fakeBackend, gc, wonderwall } from "../../../fake-backend";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
 import { EditExerciseScreen } from "./edit-exercise-screen";
@@ -49,6 +49,7 @@ describe("ExerciseScreen", () => {
     expect(screen.getByText("Play-along")).toBeOnTheScreen();
     expect(screen.getByText("Oasis · capo 2")).toBeOnTheScreen();
     for (const chord of ["Em7", "G", "Dsus4", "A7sus4"]) expect(screen.getByRole("image", { name: `${chord} chord` })).toBeOnTheScreen();
+    expect(screen.queryByRole("image", { name: "Cadd9 chord" })).toBeNull();
     expect(screen.getByText("87 BPM · capo 2 · 82 bars · 4:18")).toBeOnTheScreen();
     expect(factOf("Time")).toHaveTextContent("Time4:18 (song)");
     expect(factOf("Tempo")).toHaveTextContent("Tempo87 BPM · 100%");
@@ -77,7 +78,7 @@ describe("ExerciseScreen", () => {
     fakeBackend([{ ...chordMemory, name, note: "" }]);
     await renderApp("/exercise/5");
     expect(await screen.findByRole("header", { name })).toHaveProp("numberOfLines", 3);
-    expect(screen.getByText("No note for this drill.")).toBeOnTheScreen();
+    expect(screen.getByText("No note for this exercise.")).toBeOnTheScreen();
   });
 
   it("goes back to Exercises", async () => {
@@ -94,11 +95,22 @@ describe("ExerciseScreen", () => {
     expect(screen.getByDisplayValue("A minor pentatonic")).toBeOnTheScreen();
   });
 
-  it("says when the exercise isn't in the library, with Try again", async () => {
-    const backend = fakeBackend([gc]);
+  it("says when the exercise isn't in the library, and that its past results stay", async () => {
+    fakeBackend([gc]);
     await renderApp("/exercise/3");
-    expect(await screen.findByText("That exercise isn't in your library.")).toBeOnTheScreen();
-    backend.saved.push(aMinorPentatonic);
+    expect(await screen.findByText("Exercise not found")).toBeOnTheScreen();
+    expect(screen.getByText("It may have been deleted. Its past results are still in History.")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("says when the server can't be reached, with Try again", async () => {
+    globalThis.fetch = jest.fn(async () => {
+      throw new TypeError("Network request failed");
+    }) as jest.Mock;
+    await renderApp("/exercise/3");
+    expect(await screen.findByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
+    fakeBackend();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("header", { name: "A minor pentatonic" })).toBeOnTheScreen();
   });

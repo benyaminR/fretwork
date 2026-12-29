@@ -43,6 +43,9 @@ export const scaleTypeShapes: Record<ScaleType, { name: string; steps: readonly 
   blues: { name: "Blues", steps: [0, 3, 5, 6, 7, 10] },
 };
 
+/** "G ↔ C": the name of chord changes between two chords. */
+export const chordChangesName = (chordA: ChordName, chordB: ChordName) => `${chordA} ↔ ${chordB}`;
+
 /** "A minor pentatonic". */
 export const scaleName = (root: NoteName, type: ScaleType) => `${root} ${scaleTypeShapes[type].name.toLowerCase()}`;
 
