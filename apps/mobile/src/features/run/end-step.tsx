@@ -2,8 +2,8 @@
 // and saves it.
 import type { Exercise } from "@fretwork/shared";
 import * as Haptics from "expo-haptics";
-import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
 import { RoundButton } from "../../components/round-button";
@@ -14,12 +14,26 @@ export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: {
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState("");
   const count = Number(value);
+  const screen = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => screen.current?.scrollToEnd());
+    return () => subscription.remove();
+  }, []);
   const step = (by: number) => {
     Haptics.selectionAsync();
     setValue(String(Math.max(0, count + by)));
   };
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground, paddingTop: insets.top + 6 }}>
+    // The number pad has no Return key: the screen scrolls Save above it, and a tap beside the count or a drag down closes it.
+    <ScrollView
+      ref={screen}
+      testID="end-step"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      style={{ flex: 1, backgroundColor: colors.ground }}
+      contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 6 }}
+    >
       <View style={styles.top}>
         <RoundButton symbol="xmark" label="Stop" size={40} onPress={onAskStop} />
         <Text numberOfLines={1} style={[typography.label, { flex: 1, textAlign: "center" }]}>
@@ -27,7 +41,7 @@ export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: {
         </Text>
         <View style={{ width: 40 }} />
       </View>
-      <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, gap: 18 }}>
+      <Pressable testID="end-step-background" accessible={false} onPress={Keyboard.dismiss} style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, gap: 18 }}>
         <Text style={typography.label}>{exercise.name} · time&apos;s up</Text>
         <Text accessibilityRole="header" style={typography.heading(40)}>
           How many {exercise.unit}?
@@ -51,7 +65,7 @@ export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: {
             <Text style={[typography.number(14), { color: count >= exercise.target ? colors.good : colors.muted }]}>{targetLine(count, exercise.target)}</Text>
           )}
         </View>
-      </View>
+      </Pressable>
       <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 12 }}>
         <WideButton
           title="Save"
@@ -63,7 +77,7 @@ export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: {
           }}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
