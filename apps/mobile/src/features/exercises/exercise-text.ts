@@ -1,8 +1,6 @@
 // The words and numbers an exercise is shown with, on its tile and its screen.
 import { chordChangesName, playAlongBpm, playAlongSeconds, scaleName, songs, type Exercise, type ExerciseKind } from "@fretwork/shared";
-
-/** "1:00": minutes and two-digit seconds. */
-export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+import { clock } from "../../lib/clock";
 
 /** "1:00 · 60 BPM", or "4:18 · 100% · 87 BPM" for a play-along. */
 export function settingsLine(exercise: Exercise): string {

@@ -1,6 +1,6 @@
 // A fake backend for the screen tests: it answers fetch from an in-memory library, checking bodies with the shared
 // schemas as the real one does, and keeps every request it was sent.
-import { exerciseRequest, type Exercise } from "@fretwork/shared";
+import { exerciseRequest, historyEntryRequest, runTiming, type Exercise, type HistoryEntry } from "@fretwork/shared";
 
 type Of<Kind extends Exercise["kind"]> = Extract<Exercise, { kind: Kind }>;
 
@@ -10,7 +10,9 @@ export const aMinorPentatonic: Of<"scale"> = { id: 3, kind: "scale", name: "A mi
 export const wonderwall: Of<"playAlong"> = { id: 4, kind: "playAlong", name: "Wonderwall", metronomeOn: false, songId: "wonderwall", speedPercent: 100, target: null, unit: null };
 export const chordMemory: Of<"custom"> = { id: 5, kind: "custom", name: "Chord memory", durationSeconds: 120, bpm: 60, metronomeOn: true, target: 10, unit: "chords", note: "Name a chord out loud, then play it without looking." };
 
-export const library = [gc, gd, aMinorPentatonic, wonderwall, chordMemory];
+export const chromaticWarmUp: Of<"custom"> = { id: 6, kind: "custom", name: "Chromatic warm-up", durationSeconds: 120, bpm: 60, metronomeOn: true, target: null, unit: null, note: "Frets 1-2-3-4 on every string, up and back down." };
+
+export const library = [gc, gd, aMinorPentatonic, wonderwall, chordMemory, chromaticWarmUp];
 
 export interface SentRequest {
   method: string;
@@ -25,6 +27,7 @@ const notFound = () => answer(404, { message: "That exercise isn't in your libra
 export function fakeBackend(exercises: Exercise[] = library) {
   const saved = exercises.map((exercise) => ({ ...exercise }));
   const requests: SentRequest[] = [];
+  const history: HistoryEntry[] = [];
   let nextId = Math.max(0, ...saved.map((exercise) => exercise.id)) + 1;
   const fetch = jest.fn(async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
@@ -34,6 +37,30 @@ export function fakeBackend(exercises: Exercise[] = library) {
     if (path === "/auth/sign-in") return answer(200, { token: "token-1", email: "ana@example.com" });
     if (path === "/auth/sign-out") return answer(204);
     if (path === "/exercises" && method === "GET") return answer(200, saved);
+    if (path === "/history" && method === "POST") {
+      const parsed = historyEntryRequest.safeParse(body);
+      if (!parsed.success) return answer(400, { message: parsed.error.issues[0]!.message });
+      const { exerciseId, programName, status, result } = parsed.data;
+      const exercise = saved.find((each) => each.id === exerciseId);
+      if (!exercise) return notFound();
+      const entry: HistoryEntry = {
+        id: history.length + 1,
+        playedAt: "2026-12-29T08:05:00.000Z",
+        exerciseId,
+        exerciseName: exercise.name,
+        kind: exercise.kind,
+        programName,
+        status,
+        result,
+        target: exercise.target,
+        unit: exercise.unit,
+        hit: typeof result === "number" && exercise.target !== null ? result >= exercise.target : null,
+        bpm: runTiming(exercise).bpm,
+        speedPercent: exercise.kind === "playAlong" ? exercise.speedPercent : null,
+      };
+      history.push(entry);
+      return answer(201, entry);
+    }
     const id = Number(/^\/exercises\/(\d+)$/.exec(path)?.[1]);
     const index = saved.findIndex((exercise) => exercise.id === id);
     if (method === "POST" || method === "PUT") {
@@ -62,5 +89,5 @@ export function fakeBackend(exercises: Exercise[] = library) {
     return answer(200, saved[index]);
   });
   globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
-  return { saved, requests, fetch };
+  return { saved, requests, history, fetch };
 }

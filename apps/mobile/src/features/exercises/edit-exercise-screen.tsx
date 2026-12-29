@@ -25,12 +25,12 @@ import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
 import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
 import { announceExerciseChange } from "./exercise-changes";
-import { clock } from "./exercise-text";
+import { clock } from "../../lib/clock";
 import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
-import { EmptyState, ErrorState, LoadingState } from "./list-state";
-import { TopBar } from "./top-bar";
+import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
+import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "./use-loaded";
-import { WideButton } from "./wide-button";
+import { WideButton } from "../../components/wide-button";
 
 const isKind = (kind: string | undefined): kind is ExerciseKind => exerciseKinds.includes(kind as ExerciseKind);
 

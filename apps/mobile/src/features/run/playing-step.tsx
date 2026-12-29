@@ -1,0 +1,204 @@
+// The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo;
+// the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause and the
+// click; and the dim paused layer.
+import type { Exercise } from "@fretwork/shared";
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
+import * as Haptics from "expo-haptics";
+import { SymbolView } from "expo-symbols";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, typography } from "../../theme";
+import { BigFace } from "../../components/exercise-face";
+import { clock } from "../../lib/clock";
+import { RoundButton } from "../../components/round-button";
+import { WideButton } from "../../components/wide-button";
+import { useRunClock, type RunShown } from "./use-run-clock";
+
+export function PlayingStep({
+  exercise,
+  bpm,
+  durationSeconds,
+  onTimeUp,
+  onAskStop,
+}: {
+  exercise: Exercise;
+  bpm: number;
+  durationSeconds: number;
+  onTimeUp: () => void;
+  onAskStop: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp });
+  const { shown, isPaused } = run;
+  const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ paddingTop: insets.top }}>
+        <View style={{ height: 4, backgroundColor: colors.raised }}>
+          <View testID="progress" style={{ height: 4, width: `${progress * 100}%`, backgroundColor: colors.accent }} />
+        </View>
+        <View style={styles.top}>
+          <RoundButton symbol="xmark" label="Stop" size={40} onPress={onAskStop} />
+          <View style={{ flex: 1, alignItems: "center", gap: 2 }}>
+            <Text numberOfLines={1} style={typography.label}>
+              On its own
+            </Text>
+            <Text numberOfLines={1} style={{ color: colors.text, fontSize: 16, fontWeight: "800" }}>
+              {exercise.name}
+            </Text>
+          </View>
+          <Text testID="time-left" style={[typography.number(22), { minWidth: 64, textAlign: "right" }]}>
+            {clock(shown.secondsLeft)}
+          </Text>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14, paddingBottom: 4 }}>
+          <BeatTicks beat={shown.beat} isLive={!isPaused} isClickOn={run.isClickOn || shown.isCountIn} />
+          <Text style={[typography.number(13), { color: colors.muted }]}>{bpm} BPM</Text>
+        </View>
+      </View>
+
+      <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingBottom: 110 }}>
+        <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>{exercise.kind === "custom" ? <CustomMiddle exercise={exercise} /> : <BigFace exercise={exercise} />}</View>
+        {shown.isCountIn && !isPaused && <CountIn count={shown.countIn} />}
+      </View>
+
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 10, alignItems: "center" }}>
+        <FloatingBar>
+          <RoundButton symbol="arrow.counterclockwise" label="Restart" tone="plain" size={52} onPress={run.restart} />
+          <RoundButton symbol={isPaused ? "play.fill" : "pause.fill"} label={isPaused ? "Resume" : "Pause"} tone="accent" size={64} onPress={isPaused ? run.resume : run.pause} />
+          <ClickToggle isOn={run.isClickOn} onPress={run.toggleClick} />
+        </FloatingBar>
+      </View>
+
+      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
+    </View>
+  );
+}
+
+/** Four ticks, beat 1 wider, the one of the beat lit and pulsing with the click (the text colour with the click off). */
+function BeatTicks({ beat, isLive, isClickOn }: { beat: number; isLive: boolean; isClickOn: boolean }) {
+  const [pulse] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!isLive) return;
+    pulse.setValue(1.5);
+    Animated.spring(pulse, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 2 }).start();
+  }, [beat, isLive, pulse]);
+  return (
+    <View style={{ flexDirection: "row", gap: 8, alignItems: "center", height: 20 }}>
+      {[0, 1, 2, 3].map((tick) => {
+        const isOn = isLive && tick === beat;
+        return (
+          <Animated.View
+            key={tick}
+            testID={`beat-tick-${tick}`}
+            style={{
+              width: tick === 0 ? 28 : 14,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: isOn ? (isClickOn ? colors.accent : colors.text) : colors.line,
+              transform: [{ scaleY: isOn ? pulse : 1 }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/** The giant 1–4 of the count-in, over the faded exercise, with a tap on each click. */
+function CountIn({ count }: { count: number }) {
+  const [scale] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    scale.setValue(1.25);
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 8 }).start();
+    Haptics.impactAsync(count === 1 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light);
+  }, [count, scale]);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", paddingBottom: 110 }]}>
+      <Text style={[typography.label, { color: colors.accent }]}>Count-in</Text>
+      <Animated.Text testID="count-in-number" style={{ color: colors.accent, fontSize: 220, fontWeight: "900", letterSpacing: -10, lineHeight: 230, transform: [{ scale }] }}>
+        {count}
+      </Animated.Text>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {[1, 2, 3, 4].map((number) => (
+          <Text key={number} style={[typography.number(20), { color: number <= count ? colors.accent : colors.line }]}>
+            {number}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** A custom exercise: its note large, and its target with what to do about it. */
+function CustomMiddle({ exercise }: { exercise: Extract<Exercise, { kind: "custom" }> }) {
+  return (
+    <View style={{ gap: 20 }}>
+      <Text style={{ color: colors.text, fontSize: 30, fontWeight: "800", lineHeight: 37, letterSpacing: -0.6 }}>{exercise.note || exercise.name}</Text>
+      {exercise.target !== null && (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
+            <Text style={typography.label}>Target</Text>
+            <Text style={typography.number(40)}>{exercise.target}</Text>
+            <Text style={{ color: colors.text, fontSize: 18, fontWeight: "800" }}>{exercise.unit}</Text>
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 15 }}>Keep count. You type it at the end.</Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+/** The floating bar at the bottom: glass where iOS has it, the raised colour elsewhere. */
+function FloatingBar({ children }: { children: ReactNode }) {
+  const shape = { borderRadius: 36, flexDirection: "row", alignItems: "center", padding: 8, gap: 6 } as const;
+  if (isLiquidGlassAvailable())
+    return (
+      <GlassView glassEffectStyle="regular" colorScheme="dark" isInteractive style={shape}>
+        {children}
+      </GlassView>
+    );
+  return <View style={[shape, { backgroundColor: colors.raised, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line }]}>{children}</View>;
+}
+
+function ClickToggle({ isOn, onPress }: { isOn: boolean; onPress: () => void }) {
+  const ink = isOn ? colors.accent : colors.muted;
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel="Click"
+      accessibilityState={{ checked: isOn }}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", gap: 1, backgroundColor: isOn ? colors.accentSoft : "transparent" }}
+    >
+      <SymbolView name="metronome.fill" size={20} tintColor={ink} />
+      <Text style={[typography.label, { color: ink, fontSize: 10, letterSpacing: 0.8 }]}>{isOn ? "Click" : "Off"}</Text>
+    </Pressable>
+  );
+}
+
+/** The dim layer over a paused run: the time left, and Resume, Restart exercise and Stop exercise. */
+function PausedLayer({ shown, onResume, onRestart, onStop }: { shown: RunShown; onResume: () => void; onRestart: () => void; onStop: () => void }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 }]}>
+      <Text style={[typography.label, { color: colors.accent }]}>Paused</Text>
+      <Text testID="paused-time-left" style={typography.number(64)}>
+        {clock(shown.secondsLeft)}
+      </Text>
+      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center" }}>A one-bar count-in plays before it goes on.</Text>
+      <View style={{ alignSelf: "stretch", gap: 10, marginTop: 10 }}>
+        <WideButton title="Resume" symbol="play.fill" onPress={onResume} />
+        <WideButton title="Restart exercise" tone="raised" symbol="arrow.counterclockwise" onPress={onRestart} />
+        <WideButton title="Stop exercise" tone="bad" onPress={onStop} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+});

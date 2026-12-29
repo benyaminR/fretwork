@@ -3,6 +3,8 @@ import { Platform, type TextStyle } from "react-native";
 
 export const colors = {
   ground: "#0E0D0B",
+  /** The ground, nearly opaque: the dim layer over a paused run. */
+  scrim: "#0E0D0BF5",
   card: "#1A1815",
   raised: "#24211C",
   line: "#34302A",

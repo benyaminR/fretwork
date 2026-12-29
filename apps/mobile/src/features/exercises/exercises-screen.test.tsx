@@ -150,7 +150,7 @@ describe("ExercisesScreen", () => {
     it("puts the tiles two to a row, a lone tile at half the width", async () => {
       fakeBackend([gc, { ...gc, id: 2, name: "G ↔ D", chordB: "D" }, { ...gc, id: 3, name: "C ↔ D", chordA: "C", chordB: "D" }]);
       await renderApp();
-      const widths = (await screen.findAllByRole("button", { name: /↔/ })).map((tile) => tile.props.style.width);
+      const widths = (await screen.findAllByRole("button", { name: /^\w+ ↔/ })).map((tile) => tile.props.style.width);
       expect(widths[0]).toBeGreaterThan(100);
       expect(widths).toEqual([widths[0], widths[0], widths[0]]);
       expect(screen.getAllByTestId("tile-row")).toHaveLength(2);

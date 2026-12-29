@@ -2,7 +2,7 @@
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ActivityIndicator, Pressable, Text } from "react-native";
-import { colors } from "../../theme";
+import { colors } from "../theme";
 
 const tones = {
   accent: { ground: colors.accent, ink: colors.onAccent },

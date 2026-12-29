@@ -3,7 +3,7 @@
 import { scaleBox, scaleName, type NoteName, type ScaleType } from "@fretwork/shared";
 import { View } from "react-native";
 import Svg, { Circle, Line, Text as SvgText } from "react-native-svg";
-import { colors, mono } from "../../theme";
+import { colors, mono } from "../theme";
 
 const strings = [0, 1, 2, 3, 4, 5];
 const left = 26;

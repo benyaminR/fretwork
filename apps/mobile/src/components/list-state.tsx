@@ -2,7 +2,7 @@
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
-import { colors, typography } from "../../theme";
+import { colors, typography } from "../theme";
 import { WideButton } from "./wide-button";
 
 const stateTextStyle = { color: colors.muted, fontSize: 15, textAlign: "center", lineHeight: 21 } as const;

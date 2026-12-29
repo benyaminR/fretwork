@@ -1,21 +1,10 @@
 import type { Exercise } from "@fretwork/shared";
-import { clock, exerciseFacts, hasOwnName, newExerciseTitles, settingsLine, targetLine } from "./exercise-text";
+import { exerciseFacts, hasOwnName, newExerciseTitles, settingsLine, targetLine } from "./exercise-text";
 
 const gc: Exercise = { id: 1, kind: "chordChanges", name: "G ↔ C", durationSeconds: 60, bpm: 60, metronomeOn: true, detectionOn: true, target: 30, unit: "changes", chordA: "G", chordB: "C" };
 const scale: Exercise = { id: 2, kind: "scale", name: "A minor pentatonic", durationSeconds: 120, bpm: 72, metronomeOn: false, detectionOn: false, target: null, unit: null, root: "A", scaleType: "minorPentatonic" };
 const song: Exercise = { id: 3, kind: "playAlong", name: "Stand By Me", metronomeOn: true, songId: "standByMe", speedPercent: 50, target: null, unit: null };
 const custom: Exercise = { id: 4, kind: "custom", name: "Chord memory", durationSeconds: 3600, bpm: 250, metronomeOn: true, target: 10, unit: "chords", note: "" };
-
-describe("clock", () => {
-  it("writes minutes and two-digit seconds", () => {
-    expect(clock(0)).toBe("0:00");
-    expect(clock(9)).toBe("0:09");
-    expect(clock(59)).toBe("0:59");
-    expect(clock(60)).toBe("1:00");
-    expect(clock(75)).toBe("1:15");
-    expect(clock(3600)).toBe("60:00");
-  });
-});
 
 describe("settingsLine", () => {
   it("is the time and tempo", () => {
