@@ -61,16 +61,20 @@ export function deviceAudioEngine(): AudioEngine {
   function hearFile(path: string, onBuffer: (samples: Float32Array, sampleRate: number) => void) {
     let timer: ReturnType<typeof setInterval> | undefined;
     let isStopped = false;
-    void context.decodeAudioData(path).then((file) => {
-      if (isStopped) return;
-      const samples = file.getChannelData(0);
-      let at = 0;
-      timer = setInterval(() => {
-        if (at + bufferLength > samples.length) return clearInterval(timer);
-        onBuffer(samples.slice(at, at + bufferLength), file.sampleRate);
-        at += bufferLength;
-      }, (bufferLength / file.sampleRate) * 1000);
-    });
+    void context
+      .decodeAudioData(path)
+      .then((file) => {
+        if (isStopped) return;
+        const samples = file.getChannelData(0);
+        let at = 0;
+        timer = setInterval(() => {
+          if (at + bufferLength > samples.length) return clearInterval(timer);
+          onBuffer(samples.slice(at, at + bufferLength), file.sampleRate);
+          at += bufferLength;
+        }, (bufferLength / file.sampleRate) * 1000);
+      })
+      // A file it can't read is heard as silence.
+      .catch(() => undefined);
     return () => {
       isStopped = true;
       clearInterval(timer);

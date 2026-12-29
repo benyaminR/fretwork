@@ -1,6 +1,6 @@
 // The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo,
-// and "Mic off" when a scale's detection has no mic; the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause and the
-// click; and the dim paused layer.
+// and "Mic off" when a scale's detection has no mic; the exercise in the middle (faded under the count-in's giant
+// number); the floating bar with Restart, Pause and the click; and the dim paused layer.
 import type { Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
@@ -13,8 +13,8 @@ import { BigFace } from "../../components/exercise-face";
 import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
-import { useNotesHeard } from "../detection/use-notes-heard";
 import { ScaleMiddle } from "./scale-middle";
+import { useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -77,7 +77,7 @@ export function PlayingStep({
           {exercise.kind === "custom" ? (
             <CustomMiddle exercise={exercise} />
           ) : exercise.kind === "scale" ? (
-            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} />
+            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
           ) : (
             <BigFace exercise={exercise} />
           )}

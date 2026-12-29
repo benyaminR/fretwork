@@ -2,8 +2,8 @@
 // while `isListening` (after the count-in, not paused). `forget` empties the list, as a restart does.
 import type { NoteName, ScaleType } from "@fretwork/shared";
 import { useEffect, useRef, useState } from "react";
-import { audioEngine } from "../run/audio-engine";
-import { isInScale, listenForNotes } from "./notes-heard";
+import { isInScale, listenForNotes } from "../detection/notes-heard";
+import { audioEngine } from "./audio-engine";
 
 export interface NoteHeard {
   /** Tells the notes apart, the same note heard twice too. */

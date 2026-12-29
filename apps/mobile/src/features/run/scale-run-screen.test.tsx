@@ -123,6 +123,18 @@ describe("RunScreen: a scale", () => {
     expect(screen.queryByTestId("note-chip-2")).not.toBeOnTheScreen();
   });
 
+  it("lights no note on the fretboard during the count-in of resume, and keeps the chips", async () => {
+    await startScale();
+    await afterCountIn();
+    await play(A4);
+    await fireEvent.press(screen.getByRole("button", { name: "Pause" }));
+    await fireEvent.press(screen.getAllByRole("button", { name: "Resume" })[0]!);
+    expect(fretboard()).toHaveProp("accessibilityLabel", "A minor pentatonic, frets 5 to 9");
+    expect(chip(0)).toHaveTextContent("A");
+    await afterCountIn();
+    expect(fretboard()).toHaveProp("accessibilityLabel", "A minor pentatonic, frets 5 to 9, hearing A, in the scale");
+  });
+
   it("forgets the notes heard on restart", async () => {
     await startScale();
     await afterCountIn();

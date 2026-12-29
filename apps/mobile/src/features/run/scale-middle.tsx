@@ -1,22 +1,32 @@
 // A scale run's middle: the root huge with the scale type, the fretboard box with the last note heard lit, and the
-// notes heard as chips, newest first: green in the scale, red marked OUT when not. Without detection (off, or the
-// mic refused) the box shows alone.
+// notes heard as chips, newest first: green in the scale, red marked OUT when not; no note is lit during a count-in.
+// Without detection (off, or the mic refused) the box shows alone.
 import { scaleTypeShapes, type Exercise } from "@fretwork/shared";
 import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Fretboard } from "../../components/fretboard";
 import { colors, typography } from "../../theme";
-import type { NoteHeard } from "../detection/use-notes-heard";
+import type { NoteHeard } from "./use-notes-heard";
 
-export function ScaleMiddle({ exercise, notes, isChecking }: { exercise: Extract<Exercise, { kind: "scale" }>; notes: NoteHeard[]; isChecking: boolean }) {
+export function ScaleMiddle({
+  exercise,
+  notes,
+  isChecking,
+  isCountIn,
+}: {
+  exercise: Extract<Exercise, { kind: "scale" }>;
+  notes: NoteHeard[];
+  isChecking: boolean;
+  isCountIn: boolean;
+}) {
   const { width } = useWindowDimensions();
-  const last = isChecking ? notes[0] : undefined;
+  const last = isChecking && !isCountIn ? notes[0] : undefined;
   return (
     <View style={{ gap: 18 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10 }}>
         <Text style={[typography.heading(72), { color: colors.accent, lineHeight: 76 }]}>{exercise.root}</Text>
         <Text style={typography.heading(24)}>{scaleTypeShapes[exercise.scaleType].name}</Text>
       </View>
-      <Fretboard root={exercise.root} scaleType={exercise.scaleType} width={width - 40} lit={last && { note: last.note, isInScale: last.isInScale }} />
+      <Fretboard root={exercise.root} scaleType={exercise.scaleType} width={width - 40} lit={last} />
       {isChecking ? (
         <View style={{ gap: 8 }}>
           <Text style={typography.label}>Notes heard · newest first</Text>
@@ -38,7 +48,7 @@ export function ScaleMiddle({ exercise, notes, isChecking }: { exercise: Extract
                 }}
               >
                 <Text style={{ color: colors.ground, fontSize: index === 0 ? 24 : 18, fontWeight: "900" }}>{heard.note}</Text>
-                {!heard.isInScale && <Text style={{ color: colors.ground, fontSize: 9, fontWeight: "800", letterSpacing: 0.6 }}>OUT</Text>}
+                {!heard.isInScale && <Text style={[typography.label, { color: colors.ground, fontSize: 9 }]}>OUT</Text>}
               </View>
             ))}
           </ScrollView>
