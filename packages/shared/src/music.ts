@@ -57,6 +57,15 @@ export function scaleNotes(root: NoteName, type: ScaleType): NoteName[] {
 /** The open strings, low E to high e, as the index of their note. */
 const openStrings = [4, 9, 2, 7, 11, 4];
 
+/** Where `note` is on each string, low E to high e, from fret `from` to fret `to`. */
+export function notePlaces(note: NoteName, from: number, to: number): { string: number; fret: number }[] {
+  return openStrings.flatMap((open, string) =>
+    Array.from({ length: to - from + 1 }, (_, index) => from + index)
+      .filter((fret) => noteNames[(open + fret) % 12] === note)
+      .map((fret) => ({ string, fret })),
+  );
+}
+
 export interface ScaleDot {
   /** 0 is the low E string. */
   string: number;
@@ -100,7 +109,15 @@ export interface Song {
 
 const repeat = <T>(items: readonly T[], times: number): T[] => Array.from({ length: times }, () => items).flat();
 
-/** The three bundled songs, read-only. */
+const wonderwallVerse: Bar[] = [["Em7"], ["G"], ["Dsus4"], ["A7sus4"]];
+const wonderwallPreChorus: Bar[] = [["Cadd9"], ["Dsus4"], ["Em7"], ["Em7"], ["Cadd9"], ["Dsus4"], ["Em7"], ["Em7"], ["Cadd9"], ["Dsus4"], ["G", "Dsus4"], ["Em7"], ["A7sus4"], ["A7sus4"]];
+const wonderwallChorus: Bar[] = [["Cadd9", "Em7"], ["G", "Em7"]];
+const wonderwallChorusEnd: Bar[] = [...wonderwallChorus, ["A7sus4"], ["A7sus4"]];
+
+/**
+ * The three bundled songs, read-only: copies of the entries tools/songs/render.sh writes with each backing track
+ * (apps/mobile/assets/songs/<id>.m4a).
+ */
 export const songs: Record<SongId, Song> = {
   wonderwall: {
     id: "wonderwall",
@@ -108,9 +125,18 @@ export const songs: Record<SongId, Song> = {
     artist: "Oasis",
     bpm: 87,
     capo: 2,
-    firstBeatSeconds: 2.76,
-    lengthSeconds: 258,
-    bars: [...repeat<Bar>([["Em7"], ["G"], ["Dsus4"], ["A7sus4"]], 20), ["Cadd9", "Dsus4"], ["Em7"]],
+    firstBeatSeconds: 2.759,
+    lengthSeconds: 235.3,
+    bars: [
+      ...repeat(wonderwallVerse, 7),
+      ...wonderwallPreChorus,
+      ...repeat(wonderwallChorus, 3),
+      ...wonderwallChorusEnd,
+      ...repeat(wonderwallVerse, 2),
+      ...wonderwallPreChorus,
+      ...repeat(wonderwallChorus, 2),
+      ...wonderwallChorusEnd,
+    ],
   },
   knockin: {
     id: "knockin",
@@ -118,8 +144,8 @@ export const songs: Record<SongId, Song> = {
     artist: "Bob Dylan",
     bpm: 69,
     capo: 0,
-    firstBeatSeconds: 3.48,
-    lengthSeconds: 151,
+    firstBeatSeconds: 3.478,
+    lengthSeconds: 148.95,
     bars: repeat<Bar>([["G"], ["D"], ["Am"], ["Am"], ["G"], ["D"], ["C"], ["C"]], 5),
   },
   standByMe: {
@@ -128,8 +154,8 @@ export const songs: Record<SongId, Song> = {
     artist: "Ben E. King",
     bpm: 118,
     capo: 0,
-    firstBeatSeconds: 2.03,
-    lengthSeconds: 178,
+    firstBeatSeconds: 2.034,
+    lengthSeconds: 171.08,
     bars: repeat<Bar>([["A"], ["A"], ["F#m"], ["F#m"], ["D"], ["E"], ["A"], ["A"]], 10),
   },
 };

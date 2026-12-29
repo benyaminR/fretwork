@@ -2,7 +2,7 @@
 import { chordChangesName, playAlongBpm, playAlongSeconds, scaleName, songs, type Exercise, type ExerciseKind } from "@fretwork/shared";
 import { clock } from "../../lib/clock";
 
-/** "1:00 · 60 BPM", or "4:18 · 100% · 87 BPM" for a play-along. */
+/** "1:00 · 60 BPM", or "3:55 · 100% · 87 BPM" for a play-along. */
 export function settingsLine(exercise: Exercise): string {
   if (exercise.kind !== "playAlong") return `${clock(exercise.durationSeconds)} · ${exercise.bpm} BPM`;
   const song = songs[exercise.songId];

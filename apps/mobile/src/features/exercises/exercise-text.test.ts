@@ -13,7 +13,7 @@ describe("settingsLine", () => {
   });
 
   it("is the length, speed and click of a play-along", () => {
-    expect(settingsLine(song)).toBe("5:56 · 50% · 59 BPM");
+    expect(settingsLine(song)).toBe("5:42 · 50% · 59 BPM");
   });
 });
 
@@ -51,7 +51,7 @@ describe("exerciseFacts", () => {
 
   it("gives a play-along the song's time and tempo at its speed, and no mic", () => {
     expect(exerciseFacts(song)).toEqual([
-      ["Time", "5:56 (song)"],
+      ["Time", "5:42 (song)"],
       ["Tempo", "59 BPM · 50%"],
       ["Click", "On at start"],
       ["Target", "None · done"],

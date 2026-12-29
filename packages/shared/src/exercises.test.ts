@@ -128,7 +128,7 @@ describe("exercise", () => {
 describe("runTiming", () => {
   it("is the saved tempo and time, and a play-along's from its song at the speed", () => {
     expect(runTiming({ id: 2, ...scale, target: null, unit: null } as Exercise)).toEqual({ bpm: 60, durationSeconds: 120 });
-    expect(runTiming({ id: 3, ...playAlong, target: null, unit: null } as Exercise)).toEqual({ bpm: 87, durationSeconds: 258 });
-    expect(runTiming({ id: 3, ...playAlong, speedPercent: 50, target: null, unit: null } as Exercise)).toEqual({ bpm: 44, durationSeconds: 516 });
+    expect(runTiming({ id: 3, ...playAlong, target: null, unit: null } as Exercise)).toEqual({ bpm: 87, durationSeconds: 235 });
+    expect(runTiming({ id: 3, ...playAlong, speedPercent: 50, target: null, unit: null } as Exercise)).toEqual({ bpm: 44, durationSeconds: 471 });
   });
 });

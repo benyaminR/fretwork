@@ -1,0 +1,10 @@
+{
+  "title": "Knockin' on Heaven's Door", "artist": "Bob Dylan", "bpm": 69, "capo": 0,
+  "sections": [
+    {"name": "Intro", "energy": 1, "chords": "| G | D | Am | Am | G | D | C | C |"},
+    {"name": "Verse", "energy": 2, "chords": "| G | D | Am | Am | G | D | C | C |"},
+    {"name": "Chorus", "energy": 3, "chords": "| G | D | Am | Am | G | D | C | C |"},
+    {"name": "Verse 2", "energy": 2, "chords": "| G | D | Am | Am | G | D | C | C |"},
+    {"name": "Last chorus", "energy": 3, "chords": "| G | D | Am | Am | G | D | C | C |"}
+  ]
+}

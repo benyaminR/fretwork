@@ -1,7 +1,8 @@
-// The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo;
-// the exercise in the middle (faded under the count-in's giant number), a chord-change exercise with the changes the
-// mic counts; the floating bar with Restart, Pause and the click; and the dim paused layer.
-import type { Exercise } from "@fretwork/shared";
+// The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo,
+// and "Mic off" when a scale's or a chord change's detection has no mic; the exercise in the middle (faded under the
+// count-in's giant number), a chord-change exercise with the changes the mic counts; the floating bar with Restart,
+// Pause and the click; and the dim paused layer.
+import { songs, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
@@ -15,6 +16,11 @@ import { useChordChanges } from "../detection/use-chord-changes";
 import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
+import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./play-along";
+import { PlayAlongMiddle } from "./play-along-middle";
+import { ScaleMiddle } from "./scale-middle";
+import { songTracks } from "./song-tracks";
+import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -32,8 +38,20 @@ export function PlayingStep({
   onAskStop: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp: () => onTimeUp(chordChanges.mic === "on" ? chordChanges.changes : null) });
+  const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
+  const mic = useMic(checksNotes);
+  // The count-in and the timer wait while the mic's question is open.
+  const isWaitingForMic = mic === "unknown";
+  const run = useRunClock({
+    bpm,
+    durationSeconds,
+    metronomeOn: exercise.metronomeOn,
+    onTimeUp: () => onTimeUp(chordChanges.mic === "on" ? chordChanges.changes : null),
+    isHeld: isWaitingForMic,
+    ...(exercise.kind === "playAlong" && playAlongClock(exercise)),
+  });
   const { shown, isPaused } = run;
+  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
   const chordChanges = useChordChanges({
     chords: exercise.kind === "chordChanges" && exercise.detectionOn ? [exercise.chordA, exercise.chordB] : null,
     isListening: !isPaused && !shown.isCountIn,
@@ -41,6 +59,7 @@ export function PlayingStep({
   const heardChanges = chordChanges.mic === "on" ? chordChanges.changes : null;
   const restart = () => {
     run.restart();
+    notesHeard.forget();
     chordChanges.reset();
   };
   const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
@@ -74,17 +93,25 @@ export function PlayingStep({
             <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · type the count at the end</Text>
           </View>
         )}
+        {notesHeard.isMicRefused && (
+          <View style={styles.notice}>
+            <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · no note check</Text>
+          </View>
+        )}
       </View>
 
       <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingBottom: 110 }}>
-        <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>{exercise.kind === "custom" ? (
-            <CustomMiddle exercise={exercise} />
+        <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>
+          {exercise.kind === "scale" ? (
+            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
           ) : exercise.kind === "chordChanges" ? (
             <ChordChangesMiddle exercise={exercise} heard={chordChanges.heard} heardChanges={heardChanges} isCountIn={shown.isCountIn} />
           ) : (
-            <BigFace exercise={exercise} />
-          )}</View>
-        {shown.isCountIn && !isPaused && <CountIn count={shown.countIn} />}
+            <Middle exercise={exercise} elapsed={shown.elapsed} />
+          )}
+        </View>
+        {shown.isCountIn && !isPaused && !isWaitingForMic && <CountIn count={shown.countIn} />}
       </View>
 
       <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 10, alignItems: "center" }}>
@@ -98,6 +125,29 @@ export function PlayingStep({
       {isPaused && <PausedLayer shown={shown} heardChanges={heardChanges} onResume={run.resume} onRestart={restart} onStop={onAskStop} />}
     </View>
   );
+}
+
+/**
+ * A play-along's clock: the click at the song's tempo at the speed (unrounded, on the track's beats), the track at the
+ * speed, going on after a pause from beat 1 of its bar, and the screen drawn again when the bar or the chord changes.
+ */
+function playAlongClock({ songId, speedPercent }: Extract<Exercise, { kind: "playAlong" }>) {
+  const song = songs[songId];
+  return {
+    bpm: playAlongClickBpm(song, speedPercent),
+    track: { asset: songTracks[songId], rate: speedPercent / 100 },
+    resumePoint: (elapsed: number) => resumePoint(song, speedPercent, elapsed),
+    elapsedKey: (elapsed: number) => {
+      const at = playAlongAt(song, songSecondsAt(speedPercent, elapsed));
+      return `${at.bar} ${at.chord} ${at.nextChord}`;
+    },
+  };
+}
+
+function Middle({ exercise, elapsed }: { exercise: Exercise; elapsed: number }) {
+  if (exercise.kind === "custom") return <CustomMiddle exercise={exercise} />;
+  if (exercise.kind === "playAlong") return <PlayAlongMiddle exercise={exercise} elapsed={elapsed} />;
+  return <BigFace exercise={exercise} />;
 }
 
 /** Four ticks, beat 1 wider, the one of the beat lit and pulsing with the click (the text colour with the click off). */
@@ -291,7 +341,7 @@ function PausedLayer({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   notice: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 28, borderRadius: 14, marginTop: 6, backgroundColor: colors.raised },
+  top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   chordCard: { alignItems: "center", borderRadius: 24, borderWidth: 1.5, paddingTop: 8, paddingBottom: 10 },
 });

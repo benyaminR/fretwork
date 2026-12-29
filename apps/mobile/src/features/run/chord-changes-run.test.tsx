@@ -25,7 +25,7 @@ async function start(name: string) {
 }
 
 /** The mic hears the test sound from `from` to `to` seconds. */
-const hear = (from: number, to: number) => act(() => engine.hear(seconds(from, to), sampleRate));
+const hear = (from: number, to: number) => act(() => engine.hearSound(seconds(from, to), sampleRate));
 const card = (chord: string) => screen.getByTestId(`chord-card-${chord}`);
 const count = () => screen.getByTestId("changes-count");
 

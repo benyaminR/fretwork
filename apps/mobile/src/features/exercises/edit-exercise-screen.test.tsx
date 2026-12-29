@@ -128,7 +128,7 @@ describe("EditExerciseScreen", () => {
       await press("Slower");
       await press("Slower");
       expect(screen.getByTestId("Speed value")).toHaveTextContent("90%");
-      expect(screen.getByText("Click at 106 BPM · 3:18 long · pitch stays the same")).toBeOnTheScreen();
+      expect(screen.getByText("Click at 106 BPM · 3:10 long · pitch stays the same")).toBeOnTheScreen();
       expect(screen.queryByTestId("Duration value")).toBeNull();
       expect(screen.queryByTestId("Tempo value")).toBeNull();
       expect(screen.queryByRole("switch", { name: "Target" })).toBeNull();
@@ -142,7 +142,7 @@ describe("EditExerciseScreen", () => {
       await startNew("New play-along");
       for (let step = 0; step < 11; step++) await press("Slower");
       expect(screen.getByTestId("Speed value")).toHaveTextContent("50%");
-      expect(screen.getByText("Click at 44 BPM · 8:36 long · pitch stays the same")).toBeOnTheScreen();
+      expect(screen.getByText("Click at 44 BPM · 7:51 long · pitch stays the same")).toBeOnTheScreen();
     });
 
     it("creates a custom exercise with a note and a target in its own unit", async () => {

@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { chordChangesName, chordNames, chordShapes, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
+import { chordChangesName, chordNames, chordShapes, notePlaces, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
 
 describe("chordShapes", () => {
   it("holds the 14 built-in chords, in order", () => {
@@ -67,6 +70,34 @@ describe("notes and scale types", () => {
   });
 });
 
+describe("notePlaces", () => {
+  it("finds the note on every string where it falls between the two frets", () => {
+    expect(notePlaces("A#", 5, 9)).toEqual([
+      { string: 0, fret: 6 },
+      { string: 2, fret: 8 },
+      { string: 5, fret: 6 },
+    ]);
+  });
+
+  it("counts both ends, the open string too", () => {
+    expect(notePlaces("E", 0, 4)).toEqual([
+      { string: 0, fret: 0 },
+      { string: 2, fret: 2 },
+      { string: 5, fret: 0 },
+    ]);
+    expect(notePlaces("G#", 0, 4)).toEqual([
+      { string: 0, fret: 4 },
+      { string: 3, fret: 1 },
+      { string: 5, fret: 4 },
+    ]);
+  });
+
+  it("wraps past the twelfth fret", () => {
+    expect(notePlaces("D#", 11, 15)).toContainEqual({ string: 0, fret: 11 });
+    expect(notePlaces("D#", 11, 15)).toContainEqual({ string: 2, fret: 13 });
+  });
+});
+
 describe("scaleBox", () => {
   const dotsOf = (box: ReturnType<typeof scaleBox>) => box.dots.map(({ string, fret, note, isRoot }) => `${string}:${fret}:${note}${isRoot ? "*" : ""}`);
 
@@ -113,6 +144,16 @@ describe("songs", () => {
     expect(songs.wonderwall.bars.slice(0, 4)).toEqual([["Em7"], ["G"], ["Dsus4"], ["A7sus4"]]);
   });
 
+  it("matches the entries the render script wrote with each song's track", () => {
+    for (const id of songIds) expect(songs[id]).toEqual(renderedEntry(id));
+  });
+
+  it("starts each track with one empty bar, so that beat 1 comes one bar in", () => {
+    expect(songs.wonderwall.firstBeatSeconds).toBe(2.759);
+    expect(songs.knockin.firstBeatSeconds).toBe(3.478);
+    expect(songs.standByMe.firstBeatSeconds).toBe(2.034);
+  });
+
   it("uses only built-in chords, one or two per bar", () => {
     for (const id of songIds) {
       for (const bar of songs[id].bars) {
@@ -131,12 +172,13 @@ describe("songs", () => {
 describe("play-along speed", () => {
   it("plays the song as it is at 100 %", () => {
     expect(playAlongBpm(songs.wonderwall, 100)).toBe(87);
-    expect(playAlongSeconds(songs.wonderwall, 100)).toBe(songs.wonderwall.lengthSeconds);
+    expect(playAlongSeconds(songs.wonderwall, 100)).toBe(235);
   });
 
   it("halves the tempo and doubles the length at 50 %", () => {
     expect(playAlongBpm(songs.standByMe, 50)).toBe(59);
-    expect(playAlongSeconds(songs.standByMe, 50)).toBe(songs.standByMe.lengthSeconds * 2);
+    expect(playAlongSeconds(songs.standByMe, 50)).toBe(342);
+    expect(playAlongSeconds(songs.wonderwall, 50)).toBe(471);
   });
 
   it("rounds to whole BPM and seconds", () => {
@@ -144,3 +186,13 @@ describe("play-along speed", () => {
     expect(playAlongSeconds({ lengthSeconds: 100 }, 75)).toBe(133);
   });
 });
+
+/** tools/songs/entries/<id>.song.json, found from wherever the tests run (Stryker copies the package elsewhere). */
+function renderedEntry(id: string): unknown {
+  let directory = dirname(fileURLToPath(import.meta.url));
+  while (!existsSync(join(directory, "tools/songs/entries"))) {
+    if (dirname(directory) === directory) throw new Error("tools/songs/entries is in no folder above the tests");
+    directory = dirname(directory);
+  }
+  return JSON.parse(readFileSync(join(directory, "tools/songs/entries", `${id}.song.json`), "utf8"));
+}
