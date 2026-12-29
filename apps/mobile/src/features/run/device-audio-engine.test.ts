@@ -1,4 +1,5 @@
 // The engine on the device, against a stand-in for react-native-audio-api that records what it is asked to play.
+import { Settings } from "react-native";
 import { audioEngine, replaceAudioEngine, type AudioEngine } from "./audio-engine";
 import { deviceAudioEngine } from "./device-audio-engine";
 
@@ -21,6 +22,8 @@ const mockLibrary = {
   recordingOptions: undefined as unknown,
   isRecording: false,
   tracks: [] as { input: unknown; pitchCorrection: boolean; rate: number; startsAt?: number; isHeard: boolean; isStopped: boolean }[],
+  /** What a decoded file holds: its first channel at 48 kHz. */
+  fileSamples: new Float32Array(),
 };
 
 jest.mock("react-native-audio-api", () => ({
@@ -68,7 +71,7 @@ jest.mock("react-native-audio-api", () => ({
       return gain;
     }
     async decodeAudioData(input: unknown) {
-      return { input };
+      return { input, sampleRate: 48000, getChannelData: () => mockLibrary.fileSamples };
     }
     createBufferSource({ pitchCorrection }: { pitchCorrection: boolean }) {
       const track = { input: undefined as unknown, pitchCorrection, rate: 1, startsAt: undefined as number | undefined, isHeard: false, isStopped: false };
@@ -115,6 +118,7 @@ beforeEach(() => {
   mockLibrary.onAudioReady = undefined;
   mockLibrary.recordingOptions = undefined;
   mockLibrary.isRecording = false;
+  Settings.set({ testMicFile: undefined });
 });
 
 describe("the device's audio engine", () => {
@@ -165,6 +169,59 @@ describe("the device's audio engine", () => {
     stopListening();
     expect(mockLibrary.isRecording).toBe(false);
     expect(mockLibrary.onAudioReady).toBeUndefined();
+  });
+
+  it("hears the test mic file the app was opened with instead of the mic, a buffer every 4096 samples, until it stops listening", async () => {
+    jest.useFakeTimers();
+    Settings.set({ testMicFile: "/Users/ana/a-minor-pentatonic.wav" });
+    mockLibrary.fileSamples = Float32Array.from({ length: 4096 * 2 + 100 }, (_, index) => index);
+    const engine = deviceAudioEngine();
+    const heard: [number[], number][] = [];
+    const stopListening = engine.listen((samples, sampleRate) => heard.push([[samples[0]!, samples.length], sampleRate]));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(mockLibrary.isRecording).toBe(false);
+    expect(heard).toEqual([]);
+    await jest.advanceTimersByTimeAsync((4096 / 48000) * 1000);
+    expect(heard).toEqual([[[0, 4096], 48000]]);
+    await jest.advanceTimersByTimeAsync((4096 / 48000) * 1000);
+    expect(heard).toEqual([
+      [[0, 4096], 48000],
+      [[4096, 4096], 48000],
+    ]);
+    stopListening();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(heard).toHaveLength(2);
+    jest.useRealTimers();
+  });
+
+  it("hears the whole test mic file once, then nothing", async () => {
+    jest.useFakeTimers();
+    Settings.set({ testMicFile: "/Users/ana/a-minor-pentatonic.wav" });
+    mockLibrary.fileSamples = new Float32Array(4096 * 3);
+    const engine = deviceAudioEngine();
+    let buffers = 0;
+    engine.listen(() => buffers++);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(buffers).toBe(3);
+    jest.useRealTimers();
+  });
+
+  it("hears nothing of the test mic file when it stops listening before the file is read", async () => {
+    jest.useFakeTimers();
+    Settings.set({ testMicFile: "/Users/ana/a-minor-pentatonic.wav" });
+    mockLibrary.fileSamples = new Float32Array(4096 * 3);
+    const engine = deviceAudioEngine();
+    let buffers = 0;
+    engine.listen(() => buffers++)();
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(buffers).toBe(0);
+    jest.useRealTimers();
+  });
+
+  it("listens to the mic when the test mic file is empty", () => {
+    Settings.set({ testMicFile: "" });
+    deviceAudioEngine().listen(() => undefined);
+    expect(mockLibrary.isRecording).toBe(true);
   });
 
   it("asks for the mic, which it may use only when granted", async () => {

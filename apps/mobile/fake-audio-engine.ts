@@ -1,5 +1,5 @@
 // A fake audio engine for the screen tests, in place of the device's: its clock is Jest's fake clock (in seconds from
-// when it was put in place), and it keeps every click it was asked to play.
+// when it was put in place), it keeps every click it was asked to play, and its mic hears the buffers a test gives it.
 import { replaceAudioEngine, type AudioEngine } from "./src/features/run/audio-engine";
 
 export interface FakeClick {
@@ -8,11 +8,13 @@ export interface FakeClick {
   isCancelled: boolean;
 }
 
-/** Puts a fake engine in place of the device's. Call `jest.useFakeTimers()` first. */
-export function fakeAudioEngine() {
+/** Puts a fake engine in place of the device's, its mic allowed or not. Call `jest.useFakeTimers()` first. */
+export function fakeAudioEngine({ isMicAllowed = true } = {}) {
   const startedAt = Date.now();
   const now = () => (Date.now() - startedAt) / 1000;
   const clicks: FakeClick[] = [];
+  const listeners = new Set<(samples: Float32Array, sampleRate: number) => void>();
+  let micAsked = 0;
   const engine: AudioEngine = {
     now,
     scheduleClick(time, isAccent) {
@@ -21,13 +23,38 @@ export function fakeAudioEngine() {
       return { cancel: () => void (click.isCancelled = true) };
     },
     startTrack: async () => ({ stop: () => undefined }),
-    listen: () => () => undefined,
-    askMic: async () => true,
+    listen(onBuffer) {
+      // Each listening is its own, even with the same function: stopping one leaves the others.
+      const listener = (samples: Float32Array, sampleRate: number) => onBuffer(samples, sampleRate);
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    askMic: async () => {
+      micAsked++;
+      return isMicAllowed;
+    },
   };
   replaceAudioEngine(engine);
   return {
     now,
     /** The clicks that sounded by now: neither cancelled nor still to come. */
     heardClicks: () => clicks.filter((click) => !click.isCancelled && click.time <= now()),
+    /** How many times the mic was asked for. */
+    micAsked: () => micAsked,
+    /** The mic hears these buffers, one after another, at 48 kHz. */
+    hear: (...buffers: Float32Array[]) => buffers.forEach((samples) => listeners.forEach((listener) => listener(samples, 48000))),
   };
 }
+
+/** One buffer of the mic (4096 samples at 48 kHz) hearing a plucked string at `hz`: its tone and two overtones. */
+export function tone(hz: number, loudness = 0.3, sampleRate = 48000) {
+  const samples = new Float32Array(4096);
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / sampleRate;
+    samples[i] = (loudness * (Math.sin(2 * Math.PI * hz * t) + 0.5 * Math.sin(4 * Math.PI * hz * t) + 0.25 * Math.sin(6 * Math.PI * hz * t))) / 1.75;
+  }
+  return samples;
+}
+
+/** One buffer of the mic hearing nothing. */
+export const silence = () => new Float32Array(4096);

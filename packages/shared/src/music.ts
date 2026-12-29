@@ -55,7 +55,7 @@ export function scaleNotes(root: NoteName, type: ScaleType): NoteName[] {
 }
 
 /** The open strings, low E to high e, as the index of their note. */
-const openStrings = [4, 9, 2, 7, 11, 4];
+export const openStrings = [4, 9, 2, 7, 11, 4];
 
 export interface ScaleDot {
   /** 0 is the low E string. */
