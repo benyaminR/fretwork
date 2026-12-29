@@ -40,6 +40,7 @@ export function ExercisesScreen() {
           <Text accessibilityRole="header" style={[typography.heading(34), { flex: 1 }]}>
             {sideNames[side]}
           </Text>
+          <RoundButton symbol="tuningfork" label="Tuner" onPress={() => router.push("/tuner")} />
           <RoundButton symbol="person" label="Account" onPress={showAccount} />
         </View>
         <SideSwitch side={side} onChoose={setSide} />

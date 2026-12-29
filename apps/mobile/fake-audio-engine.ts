@@ -68,6 +68,8 @@ export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = 
     answerMic: (isAllowed: boolean) => answer(isAllowed),
     /** How many times the mic was asked for. */
     micAsked: () => micAsked,
+    /** Whether anything listens to the mic now. */
+    isListening: () => listeners.size > 0,
     /** The mic hears these buffers, one after another, at 48 kHz. */
     hear: (...buffers: Float32Array[]) => buffers.forEach((samples) => listeners.forEach((listener) => listener(samples, 48000))),
   };
