@@ -9,10 +9,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
-import { BigFace } from "../exercises/exercise-face";
-import { clock } from "../exercises/exercise-text";
-import { RoundButton } from "../exercises/round-button";
-import { WideButton } from "../exercises/wide-button";
+import { BigFace } from "../../components/exercise-face";
+import { clock } from "../../lib/clock";
+import { RoundButton } from "../../components/round-button";
+import { WideButton } from "../../components/wide-button";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -176,7 +176,7 @@ function ClickToggle({ isOn, onPress }: { isOn: boolean; onPress: () => void }) 
       style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", gap: 1, backgroundColor: isOn ? colors.accentSoft : "transparent" }}
     >
       <SymbolView name="metronome.fill" size={20} tintColor={ink} />
-      <Text style={{ color: ink, fontSize: 10, fontWeight: "800", letterSpacing: 0.8 }}>{isOn ? "CLICK" : "OFF"}</Text>
+      <Text style={[typography.label, { color: ink, fontSize: 10, letterSpacing: 0.8 }]}>{isOn ? "Click" : "Off"}</Text>
     </Pressable>
   );
 }
@@ -184,7 +184,7 @@ function ClickToggle({ isOn, onPress }: { isOn: boolean; onPress: () => void }) 
 /** The dim layer over a paused run: the time left, and Resume, Restart exercise and Stop exercise. */
 function PausedLayer({ shown, onResume, onRestart, onStop }: { shown: RunShown; onResume: () => void; onRestart: () => void; onStop: () => void }) {
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.ground}F5`, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 }]}>
       <Text style={[typography.label, { color: colors.accent }]}>Paused</Text>
       <Text testID="paused-time-left" style={typography.number(64)}>
         {clock(shown.secondsLeft)}

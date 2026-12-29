@@ -1,9 +1,9 @@
 // What an exercise asks you to play: drawn small on its tile, or big on its screen.
 import { songChords, songs, scaleTypeShapes, type Exercise } from "@fretwork/shared";
 import { Text, View, useWindowDimensions } from "react-native";
-import { ChordDiagram } from "../../components/chord-diagram";
-import { colors, typography } from "../../theme";
-import { clock } from "./exercise-text";
+import { ChordDiagram } from "./chord-diagram";
+import { colors, typography } from "../theme";
+import { clock } from "../lib/clock";
 import { Fretboard } from "./fretboard";
 
 /** The tile's face, `width` wide. */

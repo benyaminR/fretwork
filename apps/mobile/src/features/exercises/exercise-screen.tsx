@@ -7,13 +7,13 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getExercise } from "../../api/client";
 import { colors, typography } from "../../theme";
-import { BigFace } from "./exercise-face";
+import { BigFace } from "../../components/exercise-face";
 import { exerciseFacts } from "./exercise-text";
-import { EmptyState, ErrorState, LoadingState } from "./list-state";
-import { RoundButton } from "./round-button";
-import { TopBar } from "./top-bar";
+import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
+import { RoundButton } from "../../components/round-button";
+import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "./use-loaded";
-import { WideButton } from "./wide-button";
+import { WideButton } from "../../components/wide-button";
 
 export function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

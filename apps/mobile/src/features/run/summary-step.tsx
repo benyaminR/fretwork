@@ -5,7 +5,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
-import { WideButton } from "../exercises/wide-button";
+import { WideButton } from "../../components/wide-button";
 import { resultLabel } from "./run-text";
 
 export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: () => void }) {

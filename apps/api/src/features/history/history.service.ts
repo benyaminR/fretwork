@@ -1,4 +1,4 @@
-import { historyEntry, playAlongBpm, songs, type Exercise, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
+import { historyEntry, runTiming, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
 import { exercisesService } from "../exercises/exercises.service";
 import { historyRepository, type HistoryEntryRow } from "./history.repository";
 
@@ -7,9 +7,6 @@ type Database = Parameters<typeof historyRepository>[0];
 
 /** A count hits the target when it is at least the target; without a target or a count there is no hit. */
 const isHit = (result: HistoryEntryRequest["result"], target: number | null) => (typeof result === "number" && target !== null ? result >= target : null);
-
-/** The clicks per minute of a run: a play-along's come from its song and speed. */
-const tempoOf = (exercise: Exercise) => (exercise.kind === "playAlong" ? playAlongBpm(songs[exercise.songId], exercise.speedPercent) : exercise.bpm);
 
 /** A finished entry without a count is "done"; the shared schema drops the account. */
 const entryOf = (row: HistoryEntryRow): HistoryEntry => historyEntry.parse({ ...row, result: row.status === "finished" && row.result === null ? "done" : row.result });
@@ -36,7 +33,7 @@ export function historyService(database: Database) {
           target: exercise.target,
           unit: exercise.unit,
           hit: isHit(body.result, exercise.target),
-          bpm: tempoOf(exercise),
+          bpm: runTiming(exercise).bpm,
           speedPercent: exercise.kind === "playAlong" ? exercise.speedPercent : null,
         }),
       );

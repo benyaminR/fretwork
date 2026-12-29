@@ -4,9 +4,9 @@ import type { Exercise } from "@fretwork/shared";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, typography } from "../../theme";
-import { TileFace } from "./exercise-face";
+import { TileFace } from "../../components/exercise-face";
 import { hasOwnName, settingsLine, targetLine } from "./exercise-text";
-import { RoundButton } from "./round-button";
+import { RoundButton } from "../../components/round-button";
 
 export function ExerciseTile({ exercise, width }: { exercise: Exercise; width: number }) {
   const target = targetLine(exercise);

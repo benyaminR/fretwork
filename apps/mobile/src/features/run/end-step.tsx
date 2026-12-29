@@ -5,9 +5,9 @@ import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, mono, typography } from "../../theme";
-import { RoundButton } from "../exercises/round-button";
-import { WideButton } from "../exercises/wide-button";
+import { colors, typography } from "../../theme";
+import { RoundButton } from "../../components/round-button";
+import { WideButton } from "../../components/wide-button";
 import { targetLine } from "./run-text";
 
 export function EndStep({ exercise, onSave, onAskStop }: { exercise: Exercise; onSave: (count: number) => void; onAskStop: () => void }) {
@@ -41,7 +41,7 @@ export function EndStep({ exercise, onSave, onAskStop }: { exercise: Exercise; o
             keyboardType="number-pad"
             placeholder="0"
             placeholderTextColor={colors.line}
-            style={[typography.number(112), { flex: 1, textAlign: "center", letterSpacing: -6, paddingVertical: 0, fontFamily: mono }]}
+            style={[typography.number(112), { flex: 1, textAlign: "center", letterSpacing: -6, paddingVertical: 0 }]}
           />
           <RoundButton symbol="plus" label="One more" size={56} onPress={() => step(1)} />
         </View>

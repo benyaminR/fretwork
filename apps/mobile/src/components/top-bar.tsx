@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../../theme";
+import { colors } from "../theme";
 import { RoundButton } from "./round-button";
 
 export function TopBar({ title, onBack, isClose = false, right }: { title?: string; onBack: () => void; isClose?: boolean; right?: ReactNode }) {

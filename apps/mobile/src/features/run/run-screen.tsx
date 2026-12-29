@@ -1,15 +1,15 @@
 // Running one exercise on its own: the count-in and the timer with the metronome, then the end step when it asks for
 // a count, and the summary of what was saved to the practice history. Done goes back to where the run started.
-import { playAlongBpm, playAlongSeconds, songs, type Exercise, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
+import { runTiming, type Exercise, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { getExercise, saveHistoryEntry } from "../../api/client";
 import { colors, typography } from "../../theme";
-import { EmptyState, ErrorState, LoadingState } from "../exercises/list-state";
-import { TopBar } from "../exercises/top-bar";
+import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
+import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "../exercises/use-loaded";
-import { WideButton } from "../exercises/wide-button";
+import { WideButton } from "../../components/wide-button";
 import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
 import { asksCount } from "./run-text";
@@ -41,21 +41,19 @@ export function RunScreen() {
   );
 }
 
-/** The tempo and length of a run: a play-along's come from its song and speed. */
-function timing(exercise: Exercise) {
-  if (exercise.kind !== "playAlong") return { bpm: exercise.bpm, durationSeconds: exercise.durationSeconds };
-  const song = songs[exercise.songId];
-  return { bpm: playAlongBpm(song, exercise.speedPercent), durationSeconds: playAlongSeconds(song, exercise.speedPercent) };
-}
-
 function Run({ exercise }: { exercise: Exercise }) {
   const [step, setStep] = useState<Step>({ name: "playing" });
+  // One entry per run: a Stop question still open when the time ran out and the end was saved saves nothing more.
+  const isSaving = useRef(false);
 
   const save = async (outcome: Outcome) => {
+    if (isSaving.current) return;
+    isSaving.current = true;
     setStep({ name: "saving" });
     try {
       setStep({ name: "saved", entry: await saveHistoryEntry({ exerciseId: exercise.id, programName: null, ...outcome }) });
     } catch (error) {
+      isSaving.current = false;
       setStep({ name: "saveFailed", outcome, message: (error as Error).message });
     }
   };
@@ -75,7 +73,7 @@ function Run({ exercise }: { exercise: Exercise }) {
       return (
         <PlayingStep
           exercise={exercise}
-          {...timing(exercise)}
+          {...runTiming(exercise)}
           onAskStop={askStop}
           onTimeUp={() => (asksCount(exercise) ? setStep({ name: "endStep" }) : void save({ status: "finished", result: "done" }))}
         />

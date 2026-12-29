@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { chordNames, noteNames, scaleTypes, songIds } from "./music";
+import { chordNames, noteNames, playAlongBpm, playAlongSeconds, scaleTypes, songIds, songs } from "./music";
 
 export const exerciseKinds = ["chordChanges", "scale", "playAlong", "custom"] as const;
 export type ExerciseKind = (typeof exerciseKinds)[number];
@@ -67,3 +67,10 @@ export type Exercise = z.infer<typeof exercise>;
 
 // GET /exercises: the library, oldest first.
 export const exerciseList = z.array(exercise);
+
+/** The tempo and length of a run: a play-along's come from its song at its speed. */
+export function runTiming(exercise: Exercise): { bpm: number; durationSeconds: number } {
+  if (exercise.kind !== "playAlong") return { bpm: exercise.bpm, durationSeconds: exercise.durationSeconds };
+  const song = songs[exercise.songId];
+  return { bpm: playAlongBpm(song, exercise.speedPercent), durationSeconds: playAlongSeconds(song, exercise.speedPercent) };
+}

@@ -57,7 +57,7 @@ The screen between two exercises of a program, showing what comes next and the r
 _Avoid_: Interstitial, break screen
 
 **Summary**:
-The screen at the end of a program's run, showing each result against its target, how many were finished and how many targets were hit.
+The screen at the end of a run, a program's or one exercise's on its own, showing each result against its target, how many were finished and how many targets were hit.
 _Avoid_: Report, recap
 
 **Practice history**:

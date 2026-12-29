@@ -10,10 +10,10 @@ import { colors, typography } from "../../theme";
 import { useSession } from "../auth/session";
 import { ExerciseTile } from "./exercise-tile";
 import { newExerciseTitles } from "./exercise-text";
-import { EmptyState, ErrorState, LoadingState } from "./list-state";
-import { RoundButton } from "./round-button";
+import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
+import { RoundButton } from "../../components/round-button";
 import { useLoaded } from "./use-loaded";
-import { WideButton } from "./wide-button";
+import { WideButton } from "../../components/wide-button";
 
 const openNew = (kind: ExerciseKind) => router.push({ pathname: "/edit-exercise", params: { kind } });
 

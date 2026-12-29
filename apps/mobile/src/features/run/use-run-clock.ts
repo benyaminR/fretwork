@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { audioEngine, type ScheduledSound } from "./audio-engine";
 import { clicksBefore, lookaheadSeconds } from "./metronome";
-import { positionAt, secondsLeft, type Stretch } from "./run-clock";
+import { countInBeats, positionAt, secondsLeft, type Stretch } from "./run-clock";
 
 /** How often the clock looks at the time, in milliseconds: often enough to schedule well inside the lookahead. */
 const tickMs = 25;
@@ -42,7 +42,7 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp }: Set
   const [shown, setShown] = useState(() => shownAt(stretch, bpm, durationSeconds, engine.now()));
   const lastShownKey = useRef(shownKey(shown));
   const nextBeat = useRef(0);
-  /** The clicks scheduled and not yet played, which pause, restart and leaving take back. */
+  /** The clicks scheduled and not yet played, which pause, restart, the click turned off and leaving take back. */
   const scheduled = useRef<{ time: number; sound: ScheduledSound }[]>([]);
   const timeUp = useRef(onTimeUp);
   useEffect(() => {
@@ -102,6 +102,14 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp }: Set
     },
     resume: () => startStretch(stretch.playedBefore),
     restart: () => startStretch(0),
-    toggleClick: () => setIsClickOn((isOn) => !isOn),
+    toggleClick() {
+      // Turning it off takes back the clicks already scheduled after the count-in, whose clicks always sound.
+      if (isClickOn) {
+        const countInEndsAt = stretch.startsAt + (countInBeats * 60) / bpm;
+        scheduled.current.filter((click) => click.time >= countInEndsAt).forEach((click) => click.sound.cancel());
+        scheduled.current = scheduled.current.filter((click) => click.time < countInEndsAt);
+      }
+      setIsClickOn(!isClickOn);
+    },
   };
 }

@@ -159,11 +159,11 @@ describe("RunScreen", () => {
     await startChordMemory();
     const toggle = screen.getByRole("switch", { name: "Click" });
     expect(toggle).toBeChecked();
-    expect(screen.getByText("CLICK")).toBeOnTheScreen();
+    expect(screen.getByText("Click")).toBeOnTheScreen();
     await advance(4.2);
     await fireEvent.press(toggle);
     expect(screen.getByRole("switch", { name: "Click" })).not.toBeChecked();
-    expect(screen.getByText("OFF")).toBeOnTheScreen();
+    expect(screen.getByText("Off")).toBeOnTheScreen();
     const clicksWhenOff = engine.heardClicks().length;
     await advance(5);
     expect(engine.heardClicks()).toHaveLength(clicksWhenOff);
@@ -175,6 +175,25 @@ describe("RunScreen", () => {
     await fireEvent.press(screen.getByRole("switch", { name: "Click" }));
     await advance(2);
     expect(engine.heardClicks()).toHaveLength(clicksWhenOff + 6);
+  });
+
+  it("takes back the click already scheduled when the click is turned off", async () => {
+    await startChordMemory();
+    await advance(5);
+    await advanceToJustBeforeNextClick();
+    const heardBeforeOff = engine.heardClicks();
+    await fireEvent.press(screen.getByRole("switch", { name: "Click" }));
+    await advance(0.08);
+    expect(engine.heardClicks()).toEqual(heardBeforeOff);
+  });
+
+  it("keeps the count-in's clicks when the click is turned off during it", async () => {
+    await startChordMemory();
+    await advance(0.2);
+    await advanceToJustBeforeNextClick();
+    await fireEvent.press(screen.getByRole("switch", { name: "Click" }));
+    await advance(5);
+    expect(engine.heardClicks().map((click) => click.isAccent)).toEqual([true, false, false, false]);
   });
 
   it("starts with the click off when the exercise says the metronome is off at start", async () => {
@@ -328,6 +347,19 @@ describe("RunScreen", () => {
     expect(screen.getByRole("image", { name: "Done" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Done" }));
     expect(await screen.findByRole("header", { name: "Exercises" })).toBeOnTheScreen();
+  });
+
+  it("saves only the end when the time runs out while it asks about stopping", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await renderApp();
+    await fireEvent.press(await screen.findByRole("button", { name: "Play Chromatic warm-up" }));
+    await screen.findByText(chromaticWarmUp.note);
+    await fireEvent.press(screen.getByRole("button", { name: "Stop" }));
+    await advance(124.2);
+    expect(await screen.findByText("Saved")).toBeOnTheScreen();
+    await answerStop(alert, "Stop");
+    expect(historyRequests()).toEqual([{ method: "POST", path: "/history", body: { exerciseId: chromaticWarmUp.id, programName: null, status: "finished", result: "done" } }]);
+    expect(screen.getByRole("image", { name: "Done" })).toBeOnTheScreen();
   });
 
   it("says when the result couldn't be saved, and saves it on Try again", async () => {

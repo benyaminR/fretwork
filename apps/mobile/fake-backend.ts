@@ -1,6 +1,6 @@
 // A fake backend for the screen tests: it answers fetch from an in-memory library, checking bodies with the shared
 // schemas as the real one does, and keeps every request it was sent.
-import { exerciseRequest, historyEntryRequest, type Exercise, type HistoryEntry } from "@fretwork/shared";
+import { exerciseRequest, historyEntryRequest, runTiming, type Exercise, type HistoryEntry } from "@fretwork/shared";
 
 type Of<Kind extends Exercise["kind"]> = Extract<Exercise, { kind: Kind }>;
 
@@ -55,7 +55,7 @@ export function fakeBackend(exercises: Exercise[] = library) {
         target: exercise.target,
         unit: exercise.unit,
         hit: typeof result === "number" && exercise.target !== null ? result >= exercise.target : null,
-        bpm: exercise.kind === "playAlong" ? 87 : exercise.bpm,
+        bpm: runTiming(exercise).bpm,
         speedPercent: exercise.kind === "playAlong" ? exercise.speedPercent : null,
       };
       history.push(entry);

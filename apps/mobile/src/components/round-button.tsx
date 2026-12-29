@@ -3,7 +3,7 @@
 import * as Haptics from "expo-haptics";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Pressable } from "react-native";
-import { colors } from "../../theme";
+import { colors } from "../theme";
 
 const tones = {
   raised: { ground: colors.raised, ink: colors.text },
