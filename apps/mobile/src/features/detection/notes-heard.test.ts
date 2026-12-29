@@ -1,7 +1,4 @@
-/// <reference types="node" />
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { silence, tone } from "../../../fake-audio-engine";
+import { silence, soundFileBuffers, tone } from "../../../fake-audio-engine";
 import { isInScale, listenForNotes, noteOf } from "./notes-heard";
 
 const sampleRate = 48000;
@@ -145,13 +142,9 @@ describe("listenForNotes", () => {
 
 describe("listenForNotes on the tester's sound file", () => {
   it("hears A C D E G, then A#, in test-sounds/a-minor-pentatonic.wav", () => {
-    // A 16-bit mono wav at 48 kHz, its samples after the 44-byte header, read in the mic's 4096-sample buffers.
-    const file = readFileSync(join(__dirname, "../../../test-sounds/a-minor-pentatonic.wav"));
-    expect(file.readUInt32LE(24)).toBe(48000);
-    const samples = Float32Array.from({ length: (file.length - 44) / 2 }, (_, index) => file.readInt16LE(44 + index * 2) / 32768);
     const heard: string[] = [];
     const hear = listenForNotes((note) => heard.push(note));
-    for (let at = 0; at + 4096 <= samples.length; at += 4096) hear(samples.subarray(at, at + 4096), 48000);
+    soundFileBuffers("a-minor-pentatonic.wav").forEach((samples) => hear(samples, 48000));
     expect(heard).toEqual(["A", "C", "D", "E", "G", "A#"]);
   });
 });
