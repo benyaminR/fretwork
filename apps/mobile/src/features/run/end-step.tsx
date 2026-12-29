@@ -1,5 +1,5 @@
 // The end step: when the time is up on an exercise with a count, the guitarist types it (or steps it with − and +)
-// and saves it.
+// and saves it. A count the mic heard is filled in, to be fixed if it's off.
 import type { Exercise } from "@fretwork/shared";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
@@ -10,9 +10,22 @@ import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
 import { targetLine } from "./run-text";
 
-export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: { exercise: Exercise; where?: string; onSave: (count: number) => void; onAskStop: () => void }) {
+export function EndStep({
+  exercise,
+  where = "On its own",
+  heardChanges,
+  onSave,
+  onAskStop,
+}: {
+  exercise: Exercise;
+  where?: string;
+  /** The changes the mic heard; null when it didn't listen. */
+  heardChanges: number | null;
+  onSave: (count: number) => void;
+  onAskStop: () => void;
+}) {
   const insets = useSafeAreaInsets();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(heardChanges === null ? "" : String(heardChanges));
   const count = Number(value);
   const step = (by: number) => {
     Haptics.selectionAsync();
@@ -46,7 +59,11 @@ export function EndStep({ exercise, where = "On its own", onSave, onAskStop }: {
           <RoundButton symbol="plus" label="One more" size={56} onPress={() => step(1)} />
         </View>
         <View style={{ alignItems: "center", gap: 6 }}>
-          <Text style={typography.label}>Type what you counted</Text>
+          {heardChanges !== null ? (
+            <Text style={[typography.label, { color: colors.accent }]}>Heard {heardChanges} · fix it if it&apos;s off</Text>
+          ) : (
+            <Text style={typography.label}>{exercise.kind === "chordChanges" ? "Mic was off · type what you counted" : "Type what you counted"}</Text>
+          )}
           {exercise.target !== null && value !== "" && (
             <Text style={[typography.number(14), { color: count >= exercise.target ? colors.good : colors.muted }]}>{targetLine(count, exercise.target)}</Text>
           )}

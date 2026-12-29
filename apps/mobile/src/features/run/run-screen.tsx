@@ -20,7 +20,7 @@ type Outcome = Pick<HistoryEntryRequest, "status" | "result">;
 
 type Step =
   | { name: "playing" }
-  | { name: "endStep" }
+  | { name: "endStep"; heardChanges: number | null }
   | { name: "saving" }
   | { name: "saved"; entry: HistoryEntry }
   | { name: "saveFailed"; outcome: Outcome; message: string };
@@ -73,11 +73,11 @@ function Run({ exercise }: { exercise: Exercise }) {
           exercise={exercise}
           {...runTiming(exercise)}
           onAskStop={askStop}
-          onTimeUp={() => (asksCount(exercise) ? setStep({ name: "endStep" }) : void save({ status: "finished", result: "done" }))}
+          onTimeUp={(heardChanges) => (asksCount(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }))}
         />
       );
     case "endStep":
-      return <EndStep exercise={exercise} onSave={(count) => void save({ status: "finished", result: count })} onAskStop={askStop} />;
+      return <EndStep exercise={exercise} heardChanges={step.heardChanges} onSave={(count) => void save({ status: "finished", result: count })} onAskStop={askStop} />;
     case "saving":
       return (
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: colors.ground }}>

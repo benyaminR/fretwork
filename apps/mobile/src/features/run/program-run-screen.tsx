@@ -30,7 +30,7 @@ type Then = "goOn" | "stop";
 type Step =
   | { name: "nextUp" }
   | { name: "playing" }
-  | { name: "endStep" }
+  | { name: "endStep"; heardChanges: number | null }
   | { name: "saving" }
   | { name: "saveFailed"; outcome: Outcome; then: Then; message: string }
   | { name: "summary"; isStopped: boolean };
@@ -119,11 +119,11 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
           where={where}
           onAskStop={askStop}
           onSkip={() => void save({ status: "skipped", result: null }, "goOn")}
-          onTimeUp={() => (asksCount(exercise) ? setStep({ name: "endStep" }) : void save({ status: "finished", result: "done" }, "goOn"))}
+          onTimeUp={(heardChanges) => (asksCount(exercise) ? setStep({ name: "endStep", heardChanges }) : void save({ status: "finished", result: "done" }, "goOn"))}
         />
       );
     case "endStep":
-      return <EndStep exercise={exercise} where={where} onSave={(count) => void save({ status: "finished", result: count }, "goOn")} onAskStop={askStop} />;
+      return <EndStep exercise={exercise} where={where} heardChanges={step.heardChanges} onSave={(count) => void save({ status: "finished", result: count }, "goOn")} onAskStop={askStop} />;
     case "saving":
       return (
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: colors.ground }}>

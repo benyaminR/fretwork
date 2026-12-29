@@ -75,6 +75,10 @@ export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = 
     isListening: () => listeners.size > 0,
     /** The mic hears these buffers, one after another, at 48 kHz. */
     hear: (...buffers: Float32Array[]) => buffers.forEach((samples) => listeners.forEach((listener) => listener(samples, 48000))),
+    /** Hands `samples` to whatever listens to the mic now, in the recorder's buffers of 4096. */
+    hearSound(samples: Float32Array, sampleRate: number) {
+      for (let start = 0; start < samples.length; start += 4096) listeners.forEach((listener) => listener(samples.subarray(start, start + 4096), sampleRate));
+    },
   };
 }
 

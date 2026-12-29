@@ -1,15 +1,17 @@
 // The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo,
-// and "Mic off" when a scale's detection has no mic; the exercise in the middle (faded under the count-in's giant
-// number); the floating bar with Restart, Pause, Skip (in a program) and the click; and the dim paused layer.
-import { songs, type Exercise } from "@fretwork/shared";
+// and "Mic off" when a scale's or a chord-change exercise's detection has no mic; the exercise in the middle (faded under the
+// count-in's giant number), a chord-change exercise with the changes the mic counts; the floating bar with Restart,
+// Pause, Skip (in a program) and the click; and the dim paused layer.
+import { songs, type ChordName, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState, type ReactNode } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
 import { BigFace } from "../../components/exercise-face";
+import { ChordDiagram } from "../../components/chord-diagram";
 import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
@@ -17,6 +19,7 @@ import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./pl
 import { PlayAlongMiddle } from "./play-along-middle";
 import { ScaleMiddle } from "./scale-middle";
 import { songTracks } from "./song-tracks";
+import { useChordChanges } from "./use-chord-changes";
 import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
@@ -34,29 +37,35 @@ export function PlayingStep({
   durationSeconds: number;
   /** "On its own", or the program and how far into it, such as "Morning warm-up · 2/4". */
   where?: string;
-  onTimeUp: () => void;
+  /** Called once, when the timer reaches 0, with the changes the mic heard: null when it didn't listen. */
+  onTimeUp: (heardChanges: number | null) => void;
   onAskStop: () => void;
   /** Only in a program: skips the exercise. */
   onSkip?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
-  const mic = useMic(checksNotes);
+  const countsChanges = exercise.kind === "chordChanges" && exercise.detectionOn;
+  const mic = useMic(checksNotes || countsChanges);
   // The count-in and the timer wait while the mic's question is open.
   const isWaitingForMic = mic === "unknown";
   const run = useRunClock({
     bpm,
     durationSeconds,
     metronomeOn: exercise.metronomeOn,
-    onTimeUp,
+    onTimeUp: () => onTimeUp(chordChanges.heardChanges),
     isHeld: isWaitingForMic,
     ...(exercise.kind === "playAlong" && playAlongClock(exercise)),
   });
   const { shown, isPaused } = run;
-  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
+  const isListening = !isPaused && !shown.isCountIn;
+  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, isListening);
+  const chordChanges = useChordChanges(countsChanges ? [exercise.chordA, exercise.chordB] : null, mic, isListening);
+  const { heardChanges } = chordChanges;
   const restart = () => {
     run.restart();
     notesHeard.forget();
+    chordChanges.reset();
   };
   const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
   return (
@@ -83,10 +92,12 @@ export function PlayingStep({
           <BeatTicks beat={shown.beat} isLive={!isPaused} isClickOn={run.isClickOn || shown.isCountIn} />
           <Text style={[typography.number(13), { color: colors.muted }]}>{bpm} BPM</Text>
         </View>
-        {notesHeard.isMicRefused && (
+        {mic === "refused" && (
           <View style={styles.notice}>
             <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
-            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · no note check</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>
+              {checksNotes ? "Mic off · no note check" : "Mic off · type the count at the end"}
+            </Text>
           </View>
         )}
       </View>
@@ -95,6 +106,8 @@ export function PlayingStep({
         <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>
           {exercise.kind === "scale" ? (
             <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
+          ) : exercise.kind === "chordChanges" ? (
+            <ChordChangesMiddle exercise={exercise} heard={chordChanges.heard} heardChanges={heardChanges} isCountIn={shown.isCountIn} />
           ) : (
             <Middle exercise={exercise} elapsed={shown.elapsed} />
           )}
@@ -111,7 +124,16 @@ export function PlayingStep({
         </FloatingBar>
       </View>
 
-      {isPaused && <PausedLayer shown={shown} stopTitle={onSkip ? "Stop program" : "Stop exercise"} onResume={run.resume} onRestart={restart} onStop={onAskStop} />}
+      {isPaused && (
+        <PausedLayer
+          shown={shown}
+          heardChanges={heardChanges}
+          stopTitle={onSkip ? "Stop program" : "Stop exercise"}
+          onResume={run.resume}
+          onRestart={restart}
+          onStop={onAskStop}
+        />
+      )}
     </View>
   );
 }
@@ -194,6 +216,59 @@ function CountIn({ count }: { count: number }) {
   );
 }
 
+/**
+ * A chord-change exercise: its two chords huge, the one the mic hears outlined in the accent and labelled HEARING, and
+ * under them the changes heard; or, when the mic doesn't listen, that you count them.
+ */
+function ChordChangesMiddle({
+  exercise,
+  heard,
+  heardChanges,
+  isCountIn,
+}: {
+  exercise: Extract<Exercise, { kind: "chordChanges" }>;
+  heard: ChordName | null;
+  heardChanges: number | null;
+  isCountIn: boolean;
+}) {
+  const { width } = useWindowDimensions();
+  const cardWidth = (width - 40 - 20) / 2;
+  const target = exercise.target === null ? "" : ` · target ${exercise.target}`;
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={{ flexDirection: "row", gap: 20 }}>
+        {[exercise.chordA, exercise.chordB].map((chord) => {
+          const isHeard = chord === heard;
+          return (
+            <View
+              key={chord}
+              testID={`chord-card-${chord}`}
+              style={[styles.chordCard, { width: cardWidth, backgroundColor: isHeard ? colors.accentSoft : "transparent", borderColor: isHeard ? colors.accent : colors.line }]}
+            >
+              <Text style={[typography.heading(52), { color: isHeard ? colors.accent : colors.text }]}>{chord}</Text>
+              <ChordDiagram name={chord} width={cardWidth - 20} strong={isHeard} />
+              <Text style={[typography.label, { color: colors.accent }]}>{isHeard ? "Hearing" : " "}</Text>
+            </View>
+          );
+        })}
+      </View>
+      {heardChanges === null ? (
+        <View style={{ alignItems: "center", gap: 4 }}>
+          <Text style={typography.label}>Count your changes{target}</Text>
+          <Text style={{ color: colors.muted, fontSize: 15 }}>You type the total at the end.</Text>
+        </View>
+      ) : (
+        <View style={{ alignItems: "center", opacity: isCountIn ? 0 : 1 }}>
+          <Text testID="changes-count" style={[typography.number(96), { lineHeight: 104, letterSpacing: -4 }]}>
+            {heardChanges}
+          </Text>
+          <Text style={typography.label}>Changes{target}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 /** A custom exercise: its note large, and its target with what to do about it. */
 function CustomMiddle({ exercise }: { exercise: Extract<Exercise, { kind: "custom" }> }) {
   return (
@@ -245,14 +320,30 @@ function ClickToggle({ isOn, onPress }: { isOn: boolean; onPress: () => void }) 
 }
 
 /** The dim layer over a paused run: the time left, and Resume, Restart exercise and Stop exercise (or Stop program). */
-function PausedLayer({ shown, stopTitle, onResume, onRestart, onStop }: { shown: RunShown; stopTitle: string; onResume: () => void; onRestart: () => void; onStop: () => void }) {
+function PausedLayer({
+  shown,
+  heardChanges,
+  stopTitle,
+  onResume,
+  onRestart,
+  onStop,
+}: {
+  shown: RunShown;
+  heardChanges: number | null;
+  stopTitle: string;
+  onResume: () => void;
+  onRestart: () => void;
+  onStop: () => void;
+}) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: 32, gap: 14 }]}>
       <Text style={[typography.label, { color: colors.accent }]}>Paused</Text>
       <Text testID="paused-time-left" style={typography.number(64)}>
         {clock(shown.secondsLeft)}
       </Text>
-      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center" }}>A one-bar count-in plays before it goes on.</Text>
+      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center" }}>
+        {heardChanges === null ? "" : `${heardChanges} ${heardChanges === 1 ? "change" : "changes"} so far. `}A one-bar count-in plays before it goes on.
+      </Text>
       <View style={{ alignSelf: "stretch", gap: 10, marginTop: 10 }}>
         <WideButton title="Resume" symbol="play.fill" onPress={onResume} />
         <WideButton title="Restart exercise" tone="raised" symbol="arrow.counterclockwise" onPress={onRestart} />
@@ -265,4 +356,5 @@ function PausedLayer({ shown, stopTitle, onResume, onRestart, onStop }: { shown:
 const styles = StyleSheet.create({
   notice: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 28, borderRadius: 14, marginTop: 6, backgroundColor: colors.raised },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+  chordCard: { alignItems: "center", borderRadius: 24, borderWidth: 1.5, paddingTop: 8, paddingBottom: 10 },
 });
