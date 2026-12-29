@@ -1,0 +1,21 @@
+import Fastify, { type FastifyInstance } from "fastify";
+import type { Database } from "./database/database";
+import { healthRoutes } from "./features/health/health.routes";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    database: Database;
+  }
+}
+
+export interface AppOptions {
+  database: Database;
+  logger?: boolean;
+}
+
+export function buildApp({ database, logger }: AppOptions): FastifyInstance {
+  const app = Fastify({ logger });
+  app.decorate("database", database);
+  app.register(healthRoutes);
+  return app;
+}
