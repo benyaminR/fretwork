@@ -31,6 +31,7 @@ function SessionStack() {
         <Stack.Screen name="index" />
         <Stack.Screen name="exercise/[id]" />
         <Stack.Screen name="edit-exercise" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen name="run/[id]" options={{ presentation: "fullScreenModal", gestureEnabled: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="index">
         <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

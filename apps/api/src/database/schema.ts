@@ -42,3 +42,27 @@ export const exercises = sqliteTable("exercises", {
   speedPercent: integer("speed_percent"),
   note: text("note"),
 });
+
+/**
+ * One entry of an account's practice history: never changed. The exercise's name, kind, target and unit are copied,
+ * so that the entry stays when the exercise is deleted (its id then turns null). A finished entry without a result
+ * is "done".
+ */
+export const historyEntries = sqliteTable("history_entries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  accountId: integer("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  playedAt: text("played_at").notNull(),
+  exerciseId: integer("exercise_id").references(() => exercises.id, { onDelete: "set null" }),
+  exerciseName: text("exercise_name").notNull(),
+  kind: text("kind", { enum: ["chordChanges", "scale", "playAlong", "custom"] }).notNull(),
+  programName: text("program_name"),
+  status: text("status", { enum: ["finished", "skipped", "stopped"] }).notNull(),
+  result: integer("result"),
+  target: integer("target"),
+  unit: text("unit"),
+  hit: integer("hit", { mode: "boolean" }),
+  bpm: integer("bpm").notNull(),
+  speedPercent: integer("speed_percent"),
+});

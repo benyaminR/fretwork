@@ -3,6 +3,7 @@ import type { Database } from "./database/database";
 import { authRoutes } from "./features/auth/auth.routes";
 import { exercisesRoutes } from "./features/exercises/exercises.routes";
 import { healthRoutes } from "./features/health/health.routes";
+import { historyRoutes } from "./features/history/history.routes";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -21,5 +22,6 @@ export function buildApp({ database, logger }: AppOptions): FastifyInstance {
   app.register(healthRoutes);
   app.register(authRoutes);
   app.register(exercisesRoutes);
+  app.register(historyRoutes);
   return app;
 }
