@@ -6,12 +6,13 @@ import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { useCallback } from "react";
 import { listHistory } from "../../api/client";
 import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
-import { ResultMark } from "../../components/result-mark";
+import { ResultMark, resultColor } from "../../components/result-mark";
 import { TopBar } from "../../components/top-bar";
 import { colors, typography } from "../../theme";
 import { useLoaded } from "../exercises/use-loaded";
-import { resultLabel } from "../run/run-text";
-import { byDay, timeLabel } from "./history-days";
+import { timeLabel } from "../../lib/played-at";
+import { programLabel, resultLabel } from "../../lib/result-text";
+import { byDay } from "./history-days";
 
 export function HistoryScreen() {
   const { loaded, retry } = useLoaded(useCallback(() => listHistory(), []));
@@ -54,7 +55,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
           {entry.exerciseName}
         </Text>
         <Text numberOfLines={1} style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }}>
-          {entry.programName ?? "On its own"}
+          {programLabel(entry)}
         </Text>
         <Text style={[typography.number(11), { color: colors.muted }]}>
           {entry.bpm} BPM{entry.speedPercent === null ? "" : ` · ${entry.speedPercent}%`}
@@ -62,7 +63,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
       </View>
       <View style={{ alignItems: "flex-end", gap: 4, maxWidth: 140 }}>
         <ResultMark entry={entry} />
-        <Text style={[typography.number(13), { textAlign: "right", color: entry.status !== "finished" ? colors.muted : entry.hit === false ? colors.bad : colors.text }]}>
+        <Text style={[typography.number(13), { textAlign: "right", color: resultColor(entry) }]}>
           {resultLabel(entry)}
         </Text>
       </View>

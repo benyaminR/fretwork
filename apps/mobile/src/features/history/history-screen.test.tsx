@@ -1,7 +1,7 @@
 import type { HistoryEntry } from "@fretwork/shared";
 import * as SecureStore from "expo-secure-store";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { fakeBackend } from "../../../fake-backend";
+import { fakeBackend, historyEntryOf, historyNow, playedAt } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -12,37 +12,19 @@ import { HistoryScreen } from "./history-screen";
 const renderApp = (initialUrl: string) =>
   renderRouter({ _layout: SessionLayout, index: ExercisesScreen, history: HistoryScreen, "exercise/[id]": ExerciseScreen, "sign-in": SignInScreen }, { initialUrl });
 
-// Times on the phone's own clock; the tests' clock stands at Tue 29 Dec 2026, 15:35.
-const at = (month: number, day: number, hours: number, minutes: number) => new Date(2026, month - 1, day, hours, minutes).toISOString();
-
-const entry = (values: Partial<HistoryEntry> & Pick<HistoryEntry, "id" | "playedAt">): HistoryEntry => ({
-  exerciseId: 1,
-  exerciseName: "G ↔ C",
-  kind: "chordChanges",
-  programName: null,
-  status: "finished",
-  result: 34,
-  target: 30,
-  unit: "changes",
-  hit: true,
-  bpm: 60,
-  speedPercent: null,
-  ...values,
-});
-
-const wonderwallStopped = entry({ id: 9, playedAt: at(12, 29, 8, 11), exerciseId: 4, exerciseName: "Wonderwall", kind: "playAlong", programName: "Morning warm-up", status: "stopped", result: null, target: null, unit: null, hit: null, bpm: 70, speedPercent: 80 });
-const scaleDone = entry({ id: 8, playedAt: at(12, 29, 8, 8), exerciseId: 3, exerciseName: "A minor pentatonic", kind: "scale", programName: "Morning warm-up", result: "done", target: null, unit: null, hit: null });
-const gcHit = entry({ id: 7, playedAt: at(12, 29, 8, 5), programName: "Morning warm-up" });
-const chordMemoryMissed = entry({ id: 6, playedAt: at(12, 28, 19, 50), exerciseId: 5, exerciseName: "Chord memory", kind: "custom", result: 7, target: 10, unit: "chords", hit: false });
-const gdSkipped = entry({ id: 5, playedAt: at(12, 28, 19, 43), exerciseId: 2, exerciseName: "G ↔ D", programName: "Chord drills", status: "skipped", result: null, hit: null });
-const deletedAmC = entry({ id: 4, playedAt: at(12, 26, 8, 3), exerciseId: null, exerciseName: "Am ↔ C", programName: "Chord drills", result: 33 });
+const wonderwallStopped = historyEntryOf({ id: 9, playedAt: playedAt(12, 29, 8, 11), exerciseId: 4, exerciseName: "Wonderwall", kind: "playAlong", programName: "Morning warm-up", status: "stopped", result: null, target: null, unit: null, hit: null, bpm: 70, speedPercent: 80 });
+const scaleDone = historyEntryOf({ id: 8, playedAt: playedAt(12, 29, 8, 8), exerciseId: 3, exerciseName: "A minor pentatonic", kind: "scale", programName: "Morning warm-up", result: "done", target: null, unit: null, hit: null });
+const gcHit = historyEntryOf({ id: 7, playedAt: playedAt(12, 29, 8, 5), programName: "Morning warm-up" });
+const chordMemoryMissed = historyEntryOf({ id: 6, playedAt: playedAt(12, 28, 19, 50), exerciseId: 5, exerciseName: "Chord memory", kind: "custom", result: 7, target: 10, unit: "chords", hit: false });
+const gdSkipped = historyEntryOf({ id: 5, playedAt: playedAt(12, 28, 19, 43), exerciseId: 2, exerciseName: "G ↔ D", programName: "Chord drills", status: "skipped", result: null, hit: null });
+const deletedAmC = historyEntryOf({ id: 4, playedAt: playedAt(12, 26, 8, 3), exerciseId: null, exerciseName: "Am ↔ C", programName: "Chord drills", result: 33 });
 const entries = [deletedAmC, gdSkipped, chordMemoryMissed, gcHit, scaleDone, wonderwallStopped];
 
 const rowOf = (entry: HistoryEntry) => screen.getByTestId(`history-row-${entry.id}`);
 
 describe("HistoryScreen", () => {
   beforeEach(async () => {
-    jest.useFakeTimers({ now: new Date(2026, 11, 29, 15, 35) });
+    jest.useFakeTimers({ now: historyNow });
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
   });
 
@@ -122,9 +104,10 @@ describe("HistoryScreen", () => {
   it("shows the message and Try again when the history can't load, and loads it again", async () => {
     const { fetch } = fakeBackend(undefined, entries);
     const answer = fetch.getMockImplementation()!;
-    fetch.mockImplementationOnce(async (url: string, init?: RequestInit) => (url.endsWith("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
+    fetch.mockImplementation(async (url: string, init?: RequestInit) => (url.endsWith("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
     await renderApp("/history");
     expect(await screen.findByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
+    fetch.mockImplementation(answer);
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("08:11")).toBeOnTheScreen();
   });

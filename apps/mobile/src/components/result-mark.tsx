@@ -1,11 +1,14 @@
 // A result's mark, on the summary, in History and in an exercise's past results: stopped or skipped, the target
-// missed, or done and hit.
+// missed, or done and hit; and the colour of its result where a miss shows in red.
 import type { HistoryEntry } from "@fretwork/shared";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { View } from "react-native";
 import { colors } from "../theme";
 
-export function ResultMark({ entry }: { entry: Pick<HistoryEntry, "status" | "hit" | "result"> }) {
+/** Muted when stopped or skipped, red when the target was missed. */
+export const resultColor = ({ status, hit }: Pick<HistoryEntry, "status" | "hit">) => (status !== "finished" ? colors.muted : hit === false ? colors.bad : colors.text);
+
+export function ResultMark({ entry }: { entry: Pick<HistoryEntry, "status" | "hit"> }) {
   const [symbol, color, label]: [SymbolViewProps["name"], string, string] =
     entry.status === "stopped"
       ? ["stop.circle", colors.muted, "Stopped"]

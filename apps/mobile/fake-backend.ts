@@ -14,6 +14,28 @@ export const chromaticWarmUp: Of<"custom"> = { id: 6, kind: "custom", name: "Chr
 
 export const library = [gc, gd, aMinorPentatonic, wonderwall, chordMemory, chromaticWarmUp];
 
+/** The history tests' clock: Tue 29 Dec 2026, 15:35 on the phone's own clock. */
+export const historyNow = new Date(2026, 11, 29, 15, 35);
+
+/** A time of 2026 on the phone's own clock, as an entry's playedAt. */
+export const playedAt = (month: number, day: number, hours: number, minutes: number) => new Date(2026, month - 1, day, hours, minutes).toISOString();
+
+/** A saved entry: G ↔ C finished on its own with its target hit, unless `values` say otherwise. */
+export const historyEntryOf = (values: Partial<HistoryEntry> & Pick<HistoryEntry, "id" | "playedAt">): HistoryEntry => ({
+  exerciseId: gc.id,
+  exerciseName: gc.name,
+  kind: "chordChanges",
+  programName: null,
+  status: "finished",
+  result: 34,
+  target: 30,
+  unit: "changes",
+  hit: true,
+  bpm: 60,
+  speedPercent: null,
+  ...values,
+});
+
 export interface SentRequest {
   method: string;
   path: string;

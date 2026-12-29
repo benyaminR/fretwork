@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import type { HistoryEntry } from "@fretwork/shared";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { chordMemory, fakeBackend, gc, wonderwall } from "../../../fake-backend";
+import { chordMemory, fakeBackend, gc, historyEntryOf, historyNow, playedAt, wonderwall } from "../../../fake-backend";
 import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
@@ -118,30 +118,14 @@ describe("ExerciseScreen", () => {
   });
 
   describe("past results", () => {
-    // Times on the phone's own clock; the tests' clock stands at Tue 29 Dec 2026, 15:35.
-    const at = (month: number, day: number, hours: number, minutes: number) => new Date(2026, month - 1, day, hours, minutes).toISOString();
-    const gcEntry = (values: Partial<HistoryEntry> & Pick<HistoryEntry, "id" | "playedAt">): HistoryEntry => ({
-      exerciseId: gc.id,
-      exerciseName: "G ↔ C",
-      kind: "chordChanges",
-      programName: null,
-      status: "finished",
-      result: 34,
-      target: 30,
-      unit: "changes",
-      hit: true,
-      bpm: 60,
-      speedPercent: null,
-      ...values,
-    });
-    const today = gcEntry({ id: 7, playedAt: at(12, 29, 8, 5), programName: "Morning warm-up" });
-    const saturday = gcEntry({ id: 4, playedAt: at(12, 26, 7, 55), programName: "Chord drills", result: 29, hit: false });
-    const tuesday = gcEntry({ id: 2, playedAt: at(12, 22, 19, 40), status: "stopped", result: null, hit: null });
-    const otherExercise = gcEntry({ id: 9, playedAt: at(12, 29, 9, 0), exerciseId: chordMemory.id, exerciseName: "Chord memory", result: 7, target: 10, unit: "chords", hit: false });
+    const today = historyEntryOf({ id: 7, playedAt: playedAt(12, 29, 8, 5), programName: "Morning warm-up" });
+    const saturday = historyEntryOf({ id: 4, playedAt: playedAt(12, 26, 7, 55), programName: "Chord drills", result: 29, hit: false });
+    const tuesday = historyEntryOf({ id: 2, playedAt: playedAt(12, 22, 19, 40), status: "stopped", result: null, hit: null });
+    const otherExercise = historyEntryOf({ id: 9, playedAt: playedAt(12, 29, 9, 0), exerciseId: chordMemory.id, exerciseName: "Chord memory", result: 7, target: 10, unit: "chords", hit: false });
     const rowOf = (entry: HistoryEntry) => screen.getByTestId(`past-result-${entry.id}`);
 
     beforeEach(() => {
-      jest.useFakeTimers({ now: new Date(2026, 11, 29, 15, 35) });
+      jest.useFakeTimers({ now: historyNow });
     });
 
     it("lists the exercise's own results, newest first, with the day and time, program or On its own, result and mark", async () => {

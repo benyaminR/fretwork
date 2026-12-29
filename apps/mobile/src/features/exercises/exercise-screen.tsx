@@ -14,8 +14,8 @@ import { ResultMark } from "../../components/result-mark";
 import { RoundButton } from "../../components/round-button";
 import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "./use-loaded";
-import { dayLabel, timeLabel } from "../history/history-days";
-import { resultLabel } from "../run/run-text";
+import { dayLabel, timeLabel } from "../../lib/played-at";
+import { programLabel, resultLabel } from "../../lib/result-text";
 import { WideButton } from "../../components/wide-button";
 
 export function ExerciseScreen() {
@@ -97,7 +97,7 @@ function PastResults({ exerciseId }: { exerciseId: number }) {
           <View key={entry.id} testID={`past-result-${entry.id}`} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line }}>
             <Text style={[typography.number(12), { color: colors.muted, width: 92 }]}>{`${dayLabel(entry.playedAt, now)}\n${timeLabel(entry.playedAt)}`}</Text>
             <Text numberOfLines={1} style={{ flex: 1, color: colors.muted, fontSize: 13, fontWeight: "600" }}>
-              {entry.programName ?? "On its own"}
+              {programLabel(entry)}
             </Text>
             <Text style={[typography.number(14), { color: entry.status === "finished" ? colors.text : colors.muted }]}>{resultLabel(entry)}</Text>
             <ResultMark entry={entry} />

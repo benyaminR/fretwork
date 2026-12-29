@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../app";
 import { openDatabase } from "../../database/database";
@@ -10,7 +10,10 @@ describe("history routes", () => {
   beforeEach(() => {
     app = buildApp({ database: openDatabase(":memory:") });
   });
-  afterEach(() => app.close());
+  afterEach(async () => {
+    vi.useRealTimers();
+    await app.close();
+  });
 
   const signUp = async (email = "ana@example.com") => (await app.inject({ method: "POST", url: "/auth/sign-up", payload: { email, password: "fretwork123" } })).json().token as string;
   const send = (token: string | undefined, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
@@ -120,6 +123,16 @@ describe("history routes", () => {
         bpm: 60,
         speedPercent: null,
       });
+    });
+
+    it("orders the entries by when they were played", async () => {
+      const token = await signUp();
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-29T10:00:00.000Z") });
+      await save(token, { exerciseId: 1, programName: null, status: "finished", result: 34 });
+      vi.setSystemTime(new Date("2026-12-28T19:00:00.000Z"));
+      await save(token, { exerciseId: 16, programName: null, status: "finished", result: 9 });
+      const entries = (await list(token)).json() as { id: number; playedAt: string }[];
+      expect(entries).toEqual([expect.objectContaining({ id: 1, playedAt: "2026-12-29T10:00:00.000Z" }), expect.objectContaining({ id: 2, playedAt: "2026-12-28T19:00:00.000Z" })]);
     });
 
     it("lists only one exercise's entries when asked", async () => {

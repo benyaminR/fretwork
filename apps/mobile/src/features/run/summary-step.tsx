@@ -4,9 +4,9 @@ import type { HistoryEntry } from "@fretwork/shared";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
-import { ResultMark } from "../../components/result-mark";
+import { ResultMark, resultColor } from "../../components/result-mark";
 import { WideButton } from "../../components/wide-button";
-import { resultLabel } from "./run-text";
+import { resultLabel } from "../../lib/result-text";
 
 export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -35,7 +35,7 @@ export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: ()
           <Text numberOfLines={2} style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" }}>
             {entry.exerciseName}
           </Text>
-          <Text style={[typography.number(14), { color: !isFinished ? colors.muted : entry.hit === false ? colors.bad : colors.text }]}>{resultLabel(entry)}</Text>
+          <Text style={[typography.number(14), { color: resultColor(entry) }]}>{resultLabel(entry)}</Text>
           <ResultMark entry={entry} />
         </View>
         <Text style={{ color: colors.muted, fontSize: 14 }}>Everything above is saved in History.</Text>
