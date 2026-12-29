@@ -39,7 +39,7 @@ export function ExercisesScreen() {
 }
 
 function Library() {
-  const { loaded, retry } = useLoaded(listExercises);
+  const { loaded, retry } = useLoaded(listExercises, { reloadsAfterChanges: true });
   if (loaded.status === "loading") return <LoadingState />;
   if (loaded.status === "failed") return <ErrorState message={loaded.message} onRetry={retry} />;
   if (loaded.data.length === 0)

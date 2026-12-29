@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, Keyboard, ScrollView, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { chordMemory, fakeBackend, gc } from "../../../fake-backend";
 import { SessionLayout } from "../auth/session-layout";
@@ -7,6 +7,15 @@ import { SignInScreen } from "../auth/sign-in-screen";
 import { EditExerciseScreen } from "./edit-exercise-screen";
 import { ExerciseScreen } from "./exercise-screen";
 import { ExercisesScreen } from "./exercises-screen";
+
+// On the phone a screen isn't always told it's back in view (as after Delete exercise closes two screens at once),
+// so some tests turn the focus events off to check that what was saved still shows.
+let mockFocusEvents = true;
+jest.mock("expo-router", () => {
+  const actual = jest.requireActual("expo-router");
+  const { useCallback } = jest.requireActual("react");
+  return { ...actual, useFocusEffect: (effect: () => void) => actual.useFocusEffect(useCallback(() => (mockFocusEvents ? effect() : undefined), [effect])) };
+});
 
 const renderApp = (initialUrl = "/") =>
   renderRouter({ _layout: SessionLayout, index: ExercisesScreen, "exercise/[id]": ExerciseScreen, "edit-exercise": EditExerciseScreen, "sign-in": SignInScreen }, { initialUrl });
@@ -30,6 +39,7 @@ describe("EditExerciseScreen", () => {
   beforeEach(async () => {
     await act(() => SecureStore.setItemAsync("fretwork.session", JSON.stringify({ token: "token-1", email: "ana@example.com" })));
     backend = fakeBackend();
+    mockFocusEvents = true;
   });
 
   const sent = (method: string) => backend.requests.filter((request) => request.method === method);
@@ -152,6 +162,35 @@ describe("EditExerciseScreen", () => {
       expect(await screen.findByRole("button", { name: "Spider walk" })).toBeOnTheScreen();
     });
 
+    it("makes room for the keyboard and scrolls the target and Create exercise above it while the target is typed", async () => {
+      const listeners: Record<string, () => void> = {};
+      const listen = jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, listener: () => void) => {
+        listeners[event] = listener;
+        return { remove: jest.fn() };
+      }) as typeof Keyboard.addListener);
+      const scrollToEnd = jest.spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, "scrollToEnd");
+      await startNew("New custom exercise");
+      expect(screen.getByTestId("exercise-form")).toHaveProp("automaticallyAdjustKeyboardInsets", true);
+      await fireEvent(switchOf("Target"), "valueChange", true);
+      await fireEvent(screen.getByLabelText("Name"), "focus");
+      await act(async () => listeners.keyboardDidShow?.());
+      expect(scrollToEnd).not.toHaveBeenCalled();
+      await fireEvent(screen.getByLabelText("At least"), "focus");
+      await act(async () => listeners.keyboardDidShow?.());
+      expect(scrollToEnd).toHaveBeenCalledTimes(1);
+      await fireEvent(screen.getByLabelText("At least"), "blur");
+      await fireEvent(screen.getByLabelText("Unit"), "focus");
+      await act(async () => listeners.keyboardDidShow?.());
+      expect(scrollToEnd).toHaveBeenCalledTimes(2);
+      const isVisible = jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+      await fireEvent(screen.getByLabelText("Unit"), "blur");
+      await fireEvent(screen.getByLabelText("At least"), "focus");
+      expect(scrollToEnd).toHaveBeenCalledTimes(3);
+      isVisible.mockRestore();
+      listen.mockRestore();
+      scrollToEnd.mockRestore();
+    });
+
     it("shows the backend's words and stays when it refuses, as for a custom exercise without a name", async () => {
       await startNew("New custom exercise");
       await press("Create exercise");
@@ -245,6 +284,28 @@ describe("EditExerciseScreen", () => {
       expect(sent("DELETE")).toEqual([{ method: "DELETE", path: "/exercises/1", body: undefined }]);
       expect(await screen.findByText("Chord changes · 1")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "G ↔ C" })).toBeNull();
+      alert.mockRestore();
+    });
+
+    it("shows the edit and the delete on Exercises even when it isn't told it's back in view", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      await renderApp();
+      await fireEvent.press(await screen.findByRole("button", { name: "G ↔ C" }));
+      await press("Edit");
+      await press("Faster");
+      await press("Save");
+      expect(await screen.findByTestId("fact-Tempo")).toHaveTextContent("Tempo61 BPM");
+      await press("Edit");
+      await press("Delete exercise");
+      const loadsOfIt = () => backend.requests.filter((request) => request.method === "GET" && request.path === "/exercises/1").length;
+      const loadsBefore = loadsOfIt();
+      mockFocusEvents = false;
+      const buttons = alert.mock.calls[0]![2] as AlertButton[];
+      await act(async () => buttons.find((button) => button.text === "Delete")!.onPress!());
+      expect(await screen.findByText("Chord changes · 1")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "G ↔ C" })).toBeNull();
+      // The screens that close don't load the deleted exercise again, which would show it as missing while they close.
+      expect(loadsOfIt()).toBe(loadsBefore);
       alert.mockRestore();
     });
 

@@ -17,13 +17,14 @@ import {
 } from "@fretwork/shared";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createExercise, deleteExercise, getExercise, updateExercise } from "../../api/client";
 import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
 import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
+import { announceExerciseChange } from "./exercise-changes";
 import { clock } from "./exercise-text";
 import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
 import { EmptyState, ErrorState, LoadingState } from "./list-state";
@@ -65,6 +66,24 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
   const change = (patch: Partial<ExerciseDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const hasTarget = draft.kind === "chordChanges" || draft.kind === "custom";
 
+  // The target is the last field, under the keyboard once it opens: while it's typed, the form scrolls to its end (at
+  // once when the keyboard is open already), so that the target, its unit and Save stay in sight.
+  const form = useRef<ScrollViewInstance>(null);
+  const isTargetFocused = useRef(false);
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => isTargetFocused.current && form.current?.scrollToEnd());
+    return () => subscription.remove();
+  }, []);
+  const targetFocus = {
+    onFocus: () => {
+      isTargetFocused.current = true;
+      if (Keyboard.isVisible()) form.current?.scrollToEnd();
+    },
+    onBlur: () => {
+      isTargetFocused.current = false;
+    },
+  };
+
   const run = async (action: () => Promise<void>) => {
     setError(undefined);
     setIsBusy(true);
@@ -81,6 +100,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
     run(async () => {
       const body = requestOf(draft);
       await (saved ? updateExercise(saved.id, body) : createExercise(body));
+      announceExerciseChange();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     });
@@ -94,6 +114,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
         onPress: () =>
           run(async () => {
             await deleteExercise(exercise.id);
+            announceExerciseChange();
             router.dismissTo("/");
           }),
       },
@@ -102,7 +123,13 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <TopBar title={saved ? "Edit exercise" : `New ${exerciseKindNames[draft.kind].toLowerCase()}`} isClose onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={form}
+        testID="exercise-form"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {!saved && (
           <Segments
             options={exerciseKinds.map((kind) => ({ key: kind, label: exerciseKindNames[kind] }))}
@@ -159,6 +186,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
                 accessibilityLabel="At least"
                 value={draft.target ? String(draft.target) : ""}
                 onChangeText={(text) => change({ target: Number(text.replace(/\D/g, "")) || 0 })}
+                {...targetFocus}
                 keyboardType="number-pad"
                 style={[inputStyle, { fontFamily: mono }]}
               />
@@ -169,7 +197,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
                   changes
                 </Text>
               ) : (
-                <TextInput accessibilityLabel="Unit" value={draft.unit} onChangeText={(unit) => change({ unit })} placeholder="reps" placeholderTextColor={colors.muted} style={inputStyle} />
+                <TextInput accessibilityLabel="Unit" value={draft.unit} onChangeText={(unit) => change({ unit })} {...targetFocus} placeholder="reps" placeholderTextColor={colors.muted} style={inputStyle} />
               )}
             </Field>
           </View>
