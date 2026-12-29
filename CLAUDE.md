@@ -9,7 +9,7 @@ From the repo root:
 - `npm ci`: install from `package-lock.json`.
 - `npm run gate`: typecheck, then lint, then the tests, over every workspace. It must pass before any change is done.
 - `npm run start -w apps/api`: the backend on `PORT` (default 3000) with the database `DATABASE_FILE` (default `apps/api/fretwork.db`).
-- `npm run seed -w apps/api`: puts the test login `test@fretwork.test` / `fretwork123` into the database `DATABASE_FILE` names; safe to run again.
+- `npm run seed -w apps/api`: puts the test login `test@fretwork.test` / `fretwork123` into the database `DATABASE_FILE` names once the auth feature has accounts; until then it only runs the missing migrations. Safe to run again.
 - `npm run migration -w apps/api`: after a change to `apps/api/src/database/schema.ts`, writes the migration; commit it with the change.
 - `npx expo run:ios` in `apps/mobile`: builds the dev build and opens it on the simulator; `npm run start -w apps/mobile` serves it afterwards.
 - `npm run mutation -w <workspace>`: Stryker for one workspace (at least 80 % of mutants killed). The root has no script for it.

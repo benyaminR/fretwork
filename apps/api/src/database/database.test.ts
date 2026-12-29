@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDatabase } from "./database";
 
-const appliedMigrations = (database: ReturnType<typeof openDatabase>) =>
+const countAppliedMigrations = (database: ReturnType<typeof openDatabase>) =>
   (database.$client.prepare("SELECT count(*) AS count FROM __drizzle_migrations").get() as { count: number }).count;
 
 describe("openDatabase", () => {
@@ -13,7 +13,7 @@ describe("openDatabase", () => {
 
   it("runs the migrations in an in-memory database", () => {
     const database = openDatabase(":memory:");
-    expect(appliedMigrations(database)).toBeGreaterThan(0);
+    expect(countAppliedMigrations(database)).toBeGreaterThan(0);
     database.$client.close();
   });
 
@@ -22,10 +22,10 @@ describe("openDatabase", () => {
     folders.push(folder);
     const file = join(folder, "test.db");
     const first = openDatabase(file);
-    const count = appliedMigrations(first);
+    const count = countAppliedMigrations(first);
     first.$client.close();
     const second = openDatabase(file);
-    expect(appliedMigrations(second)).toBe(count);
+    expect(countAppliedMigrations(second)).toBe(count);
     second.$client.close();
   });
 });

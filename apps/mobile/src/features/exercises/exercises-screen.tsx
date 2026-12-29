@@ -6,7 +6,7 @@ import { colors, typography } from "../../theme";
 export function ExercisesScreen() {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground, paddingTop: insets.top + 40, paddingHorizontal: 24 }}>
+    <View testID="exercises-screen" style={{ flex: 1, backgroundColor: colors.ground, paddingTop: insets.top + 40, paddingHorizontal: 24 }}>
       <Text accessibilityRole="header" style={typography.heading(56)}>
         Fretwork
       </Text>
