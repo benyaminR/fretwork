@@ -18,7 +18,7 @@ export const colors = {
 /** Menlo, for times, tempos, counts and cents. */
 export const mono = Platform.select({ ios: "Menlo", default: "monospace" });
 
-export const type = {
+export const typography = {
   /** A heavy, tight heading, at any size. */
   heading: (size = 34): TextStyle => ({
     color: colors.text,

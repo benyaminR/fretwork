@@ -17,7 +17,7 @@ From the repo root:
 
 ## Where code goes
 
-By feature (`auth`, `exercises`, `programs`, `run`, `detection`, `history`, `tuner`), never by kind of file. ESLint enforces the layers; its layer rules stay the last blocks of `eslint.config.mjs`.
+By feature (`auth`, `exercises`, `programs`, `run`, `detection`, `history`, `tuner`, and `health` for the backend's own check), never by kind of file. ESLint enforces the layers; its layer rules stay the last blocks of `eslint.config.mjs`.
 
 - `apps/api/src/server.ts` only starts it; `src/app.ts` builds the app, one `register()` per feature.
 - `apps/api/src/features/<feature>/`: `<feature>.routes.ts` (HTTP only, calls the service), `<feature>.service.ts` (the rules, plain TypeScript), `<feature>.repository.ts` (every query of the feature). Leave out a layer with nothing to do. One feature uses another only through its service.
@@ -30,7 +30,7 @@ By feature (`auth`, `exercises`, `programs`, `run`, `detection`, `history`, `tun
 ## Settings
 
 - The app finds the backend through the `apiUrl` launch argument, else `EXPO_PUBLIC_API_URL`, else `http://localhost:3000` (`apps/mobile/src/api/api-url.ts`).
-- The backend reads `PORT` and `DATABASE_FILE`. A secret is only ever read by the backend, from the git-ignored `.env`; `.env.example` names each one without its value.
+- The backend reads `PORT` and `DATABASE_FILE`. `start`, `dev` and `seed` load the git-ignored root `.env` when it exists (an empty value counts as unset), and a secret is only ever read by the backend, from there; `.env.example` names each one without its value.
 
 ## Tests
 

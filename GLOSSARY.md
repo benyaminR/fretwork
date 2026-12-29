@@ -5,7 +5,7 @@ A personal guitar practice app: one guitarist keeps their own exercises, runs th
 ## The library
 
 **Exercise**:
-One saved drill with its settings: a kind (chord changes, scale, play-along or custom), a name, how long it runs, its tempo and an optional target.
+One saved drill with its settings: a kind (chord changes, scale, play-along or custom), a name and the settings of its kind. Chord changes and custom exercises have a duration, a tempo and an optional target; scales a duration and a tempo but no target; play-along takes its length and tempo from its song and speed, and has no target.
 _Avoid_: Drill, task, item
 
 **Library**:
@@ -31,7 +31,7 @@ The one bar of four clicks before a run's timer starts, also after resume and re
 _Avoid_: Lead-in, pre-roll
 
 **Detection**:
-Listening through the microphone during a run: counting chord changes, or checking each scale note against the scale.
+A saved setting on chord-change and scale exercises: during a run the app listens through the microphone and counts chord changes, or checks each scale note against the scale.
 _Avoid_: Recognition, listening mode
 
 **Target**:
