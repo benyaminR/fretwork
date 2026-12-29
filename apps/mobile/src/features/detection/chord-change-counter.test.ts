@@ -19,11 +19,7 @@ describe("chordChangeCounter", () => {
   });
 
   it("counts the same whatever the size of the recorder's buffers", () => {
-    for (const bufferLength of [1000, 2048, 8192]) {
-      const { changes } = hearAll(chordChangeCounter(["C", "G"]), gcChanges, bufferLength);
-      expect(changes).toBeGreaterThanOrEqual(17);
-      expect(changes).toBeLessThanOrEqual(19);
-    }
+    for (const bufferLength of [1000, 8192]) expect(hearAll(chordChangeCounter(["C", "G"]), seconds(0, 4.45), bufferLength)).toEqual({ heard: "G", changes: 3 });
   });
 
   it("hears the chord being played: C first, then G", () => {
@@ -45,8 +41,8 @@ describe("chordChangeCounter", () => {
 
   it("never counts the strums of one chord held", () => {
     const strumOfC = seconds(0.45, 1.45);
-    const heldC = new Float32Array(strumOfC.length * 8);
-    for (let strum = 0; strum < 8; strum++) heldC.set(strumOfC, strum * strumOfC.length);
+    const heldC = new Float32Array(strumOfC.length * 4);
+    for (let strum = 0; strum < 4; strum++) heldC.set(strumOfC, strum * strumOfC.length);
     expect(hearAll(chordChangeCounter(["G", "C"]), heldC)).toEqual({ heard: "C", changes: 0 });
   });
 

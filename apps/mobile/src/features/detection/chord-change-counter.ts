@@ -90,7 +90,7 @@ export function chordChangeCounter(chords: readonly [ChordName, ChordName]) {
       candidateFrames = 0;
       return;
     }
-    const chroma = chromaOf(magnitudes(ring, written % fftSize), sampleRate);
+    const chroma = chromaOf(magnitudes(ring, written % fftSize, Math.floor(highestHz / (sampleRate / fftSize)) + 2), sampleRate);
     const [scoreA, scoreB] = templates.map((template) => cosine(template, chroma)) as [number, number];
     if (Math.max(scoreA, scoreB) < leastSimilarity || Math.abs(scoreA - scoreB) < leastMargin) return;
     const winner = scoreA > scoreB ? chords[0] : chords[1];
