@@ -1,4 +1,4 @@
-// Home: the Exercises title and the round buttons of its header, then the library grouped by kind in two-column
+// Home: the Exercises title and the round buttons of its header (History and Account), then the library grouped by kind in two-column
 // tiles, each group with + NEW.
 import { exerciseKindNames, exerciseKinds, type Exercise, type ExerciseKind } from "@fretwork/shared";
 import { router } from "expo-router";
@@ -31,6 +31,7 @@ export function ExercisesScreen() {
         <Text accessibilityRole="header" style={[typography.heading(34), { flex: 1 }]}>
           Exercises
         </Text>
+        <RoundButton symbol="clock" label="History" onPress={() => router.push("/history")} />
         <RoundButton symbol="person" label="Account" onPress={showAccount} />
       </View>
       <Library />

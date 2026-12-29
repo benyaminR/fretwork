@@ -23,11 +23,11 @@ export interface SentRequest {
 const answer = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 const notFound = () => answer(404, { message: "That exercise isn't in your library." });
 
-/** Puts a fake backend in place of fetch, holding `exercises`. */
-export function fakeBackend(exercises: Exercise[] = library) {
+/** Puts a fake backend in place of fetch, holding `exercises` and the practice history `entries`. */
+export function fakeBackend(exercises: Exercise[] = library, entries: HistoryEntry[] = []) {
   const saved = exercises.map((exercise) => ({ ...exercise }));
   const requests: SentRequest[] = [];
-  const history: HistoryEntry[] = [];
+  const history: HistoryEntry[] = entries.map((entry) => ({ ...entry }));
   let nextId = Math.max(0, ...saved.map((exercise) => exercise.id)) + 1;
   const fetch = jest.fn(async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
@@ -37,6 +37,12 @@ export function fakeBackend(exercises: Exercise[] = library) {
     if (path === "/auth/sign-in") return answer(200, { token: "token-1", email: "ana@example.com" });
     if (path === "/auth/sign-out") return answer(204);
     if (path === "/exercises" && method === "GET") return answer(200, saved);
+    const historyPath = /^\/history(?:\?exerciseId=(\d+))?$/.exec(path);
+    if (historyPath && method === "GET") {
+      const exerciseId = historyPath[1] === undefined ? undefined : Number(historyPath[1]);
+      const newestFirst = [...history].sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.id - a.id);
+      return answer(200, exerciseId === undefined ? newestFirst : newestFirst.filter((entry) => entry.exerciseId === exerciseId));
+    }
     if (path === "/history" && method === "POST") {
       const parsed = historyEntryRequest.safeParse(body);
       if (!parsed.success) return answer(400, { message: parsed.error.issues[0]!.message });
@@ -44,7 +50,7 @@ export function fakeBackend(exercises: Exercise[] = library) {
       const exercise = saved.find((each) => each.id === exerciseId);
       if (!exercise) return notFound();
       const entry: HistoryEntry = {
-        id: history.length + 1,
+        id: Math.max(0, ...history.map((each) => each.id)) + 1,
         playedAt: "2026-12-29T08:05:00.000Z",
         exerciseId,
         exerciseName: exercise.name,

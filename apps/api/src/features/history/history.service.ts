@@ -16,6 +16,8 @@ export function historyService(database: Database) {
   const repository = historyRepository(database);
   const exercises = exercisesService(database);
   return {
+    /** The account's entries, newest first, or only one exercise's. */
+    list: (accountId: number, exerciseId?: number): HistoryEntry[] => repository.listOfAccount(accountId, exerciseId).map(entryOf),
     /** The saved entry, or undefined when the exercise isn't in the account's library. */
     add(accountId: number, body: HistoryEntryRequest): HistoryEntry | undefined {
       const exercise = exercises.find(accountId, body.exerciseId);

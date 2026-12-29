@@ -13,7 +13,7 @@ describe("history routes", () => {
   afterEach(() => app.close());
 
   const signUp = async (email = "ana@example.com") => (await app.inject({ method: "POST", url: "/auth/sign-up", payload: { email, password: "fretwork123" } })).json().token as string;
-  const send = (token: string | undefined, method: "POST" | "PUT", url: string, payload?: object) =>
+  const send = (token: string | undefined, method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: object) =>
     app.inject({ method, url, payload, headers: token === undefined ? {} : { authorization: `Bearer ${token}` } });
   const save = (token: string, payload: object) => send(token, "POST", "/history", payload);
 
@@ -87,6 +87,82 @@ describe("history routes", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ message: "A stopped or skipped exercise has no result." });
     expect((await send(token, "POST", "/history")).json()).toEqual({ message: "Say which exercise it was." });
+  });
+
+  describe("GET /history", () => {
+    const list = (token: string | undefined, url = "/history") => send(token, "GET", url);
+
+    it("lists the account's entries, newest first", async () => {
+      const token = await signUp();
+      await save(token, { exerciseId: 1, programName: "Morning warm-up", status: "finished", result: 34 });
+      await save(token, { exerciseId: 14, programName: null, status: "finished", result: "done" });
+      await save(token, { exerciseId: 16, programName: null, status: "skipped", result: null });
+      const response = await list(token);
+      expect(response.statusCode).toBe(200);
+      const entries = response.json() as { id: number; exerciseName: string; programName: string | null; result: unknown }[];
+      expect(entries.map(({ id, exerciseName, programName, result }) => ({ id, exerciseName, programName, result }))).toEqual([
+        { id: 3, exerciseName: "Chord memory", programName: null, result: null },
+        { id: 2, exerciseName: "Chromatic warm-up", programName: null, result: "done" },
+        { id: 1, exerciseName: "G ↔ C", programName: "Morning warm-up", result: 34 },
+      ]);
+      expect(entries[2]).toEqual({
+        id: 1,
+        playedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        exerciseId: 1,
+        exerciseName: "G ↔ C",
+        kind: "chordChanges",
+        programName: "Morning warm-up",
+        status: "finished",
+        result: 34,
+        target: 30,
+        unit: "changes",
+        hit: true,
+        bpm: 60,
+        speedPercent: null,
+      });
+    });
+
+    it("lists only one exercise's entries when asked", async () => {
+      const token = await signUp();
+      await save(token, { exerciseId: 1, programName: null, status: "finished", result: 28 });
+      await save(token, { exerciseId: 16, programName: null, status: "finished", result: 9 });
+      await save(token, { exerciseId: 1, programName: null, status: "stopped", result: null });
+      const entries = (await list(token, "/history?exerciseId=1")).json() as { id: number; exerciseId: number }[];
+      expect(entries.map(({ id, exerciseId }) => ({ id, exerciseId }))).toEqual([
+        { id: 3, exerciseId: 1 },
+        { id: 1, exerciseId: 1 },
+      ]);
+      expect((await list(token, "/history?exerciseId=2")).json()).toEqual([]);
+    });
+
+    it("refuses an exercise id that isn't a whole number", async () => {
+      const token = await signUp();
+      const response = await list(token, "/history?exerciseId=one");
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({ message: "The exercise id is a whole number." });
+    });
+
+    it("shows each account only its own entries", async () => {
+      const ana = await signUp("ana@example.com");
+      const bo = await signUp("bo@example.com");
+      await save(ana, { exerciseId: 16, programName: null, status: "finished", result: 3 });
+      expect((await list(bo)).json()).toEqual([]);
+      expect((await list(bo, "/history?exerciseId=16")).json()).toEqual([]);
+      expect((await list(ana)).json()).toHaveLength(1);
+    });
+
+    it("keeps the saved name of a deleted exercise's entries", async () => {
+      const token = await signUp();
+      await save(token, { exerciseId: 16, programName: "Morning warm-up", status: "finished", result: 7 });
+      expect((await send(token, "DELETE", "/exercises/16")).statusCode).toBe(204);
+      expect((await list(token)).json()).toEqual([
+        expect.objectContaining({ exerciseId: null, exerciseName: "Chord memory", kind: "custom", programName: "Morning warm-up", result: 7, target: 10, hit: false }),
+      ]);
+    });
+
+    it("needs a session", async () => {
+      expect((await list(undefined)).statusCode).toBe(401);
+    });
   });
 
   it("needs a session", async () => {
