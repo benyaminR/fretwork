@@ -56,6 +56,37 @@ describe("RunScreen: a scale", () => {
     expect(engine.micAsked()).toBe(1);
   });
 
+  describe("while the mic's question is open", () => {
+    beforeEach(() => {
+      engine = fakeAudioEngine({ isMicAnswered: false });
+    });
+
+    it("holds the count-in and the timer until it is answered", async () => {
+      await startScale();
+      await advance(13);
+      expect(screen.getByTestId("time-left")).toHaveTextContent("2:00");
+      expect(screen.queryByTestId("count-in-number")).not.toBeOnTheScreen();
+      expect(engine.heardClicks()).toEqual([]);
+      await act(async () => engine.answerMic(true));
+      await advance(0.5);
+      expect(screen.getByTestId("count-in-number")).toHaveTextContent("1");
+      await afterCountIn();
+      await advance(10);
+      expect(screen.getByTestId("time-left")).toHaveTextContent("1:50");
+      await play(A4);
+      expect(chip(0)).toHaveTextContent("A");
+    });
+
+    it("starts the count-in once it is refused too", async () => {
+      await startScale();
+      await advance(5);
+      await act(async () => engine.answerMic(false));
+      await advance(0.5);
+      expect(screen.getByTestId("count-in-number")).toHaveTextContent("1");
+      expect(screen.getByText("Mic off · no note check")).toBeOnTheScreen();
+    });
+  });
+
   it("shows a note in the scale as a green chip, lit green on the fretboard", async () => {
     await startScale();
     await afterCountIn();

@@ -8,13 +8,17 @@ export interface FakeClick {
   isCancelled: boolean;
 }
 
-/** Puts a fake engine in place of the device's, its mic allowed or not. Call `jest.useFakeTimers()` first. */
-export function fakeAudioEngine({ isMicAllowed = true } = {}) {
+/**
+ * Puts a fake engine in place of the device's, its mic allowed or not. With `isMicAnswered: false` the mic's question
+ * stays open, as behind the system's alert, until the test calls `answerMic`. Call `jest.useFakeTimers()` first.
+ */
+export function fakeAudioEngine({ isMicAllowed = true, isMicAnswered = true } = {}) {
   const startedAt = Date.now();
   const now = () => (Date.now() - startedAt) / 1000;
   const clicks: FakeClick[] = [];
   const listeners = new Set<(samples: Float32Array, sampleRate: number) => void>();
   let micAsked = 0;
+  let answer: (isAllowed: boolean) => void = () => undefined;
   const engine: AudioEngine = {
     now,
     scheduleClick(time, isAccent) {
@@ -31,7 +35,8 @@ export function fakeAudioEngine({ isMicAllowed = true } = {}) {
     },
     askMic: async () => {
       micAsked++;
-      return isMicAllowed;
+      if (isMicAnswered) return isMicAllowed;
+      return new Promise<boolean>((resolve) => (answer = resolve));
     },
   };
   replaceAudioEngine(engine);
@@ -39,6 +44,8 @@ export function fakeAudioEngine({ isMicAllowed = true } = {}) {
     now,
     /** The clicks that sounded by now: neither cancelled nor still to come. */
     heardClicks: () => clicks.filter((click) => !click.isCancelled && click.time <= now()),
+    /** Answers the mic's open question: allowed or refused. */
+    answerMic: (isAllowed: boolean) => answer(isAllowed),
     /** How many times the mic was asked for. */
     micAsked: () => micAsked,
     /** The mic hears these buffers, one after another, at 48 kHz. */

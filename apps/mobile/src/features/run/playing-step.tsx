@@ -14,7 +14,7 @@ import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
 import { ScaleMiddle } from "./scale-middle";
-import { useNotesHeard } from "./use-notes-heard";
+import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -31,10 +31,13 @@ export function PlayingStep({
   onAskStop: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp });
-  const { shown, isPaused } = run;
   const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
-  const notesHeard = useNotesHeard(checksNotes ? exercise : null, !isPaused && !shown.isCountIn);
+  const mic = useMic(checksNotes);
+  // The count-in and the timer wait while the mic's question is open.
+  const isWaitingForMic = checksNotes && mic === "unknown";
+  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp, isHeld: isWaitingForMic });
+  const { shown, isPaused } = run;
+  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
   const restart = () => {
     run.restart();
     notesHeard.forget();
@@ -82,7 +85,7 @@ export function PlayingStep({
             <BigFace exercise={exercise} />
           )}
         </View>
-        {shown.isCountIn && !isPaused && <CountIn count={shown.countIn} />}
+        {shown.isCountIn && !isPaused && !isWaitingForMic && <CountIn count={shown.countIn} />}
       </View>
 
       <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 10, alignItems: "center" }}>

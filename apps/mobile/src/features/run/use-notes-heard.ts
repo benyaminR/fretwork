@@ -1,4 +1,4 @@
-// The notes a scale run with detection hears, newest first: it asks for the mic when the run starts, and listens only
+// The mic of a scale run with detection, asked for when the run starts; and the notes it hears, newest first, only
 // while `isListening` (after the count-in, not paused). `forget` empties the list, as a restart does.
 import type { NoteName, ScaleType } from "@fretwork/shared";
 import { useEffect, useRef, useState } from "react";
@@ -15,18 +15,12 @@ export interface NoteHeard {
 /** How many notes heard the run keeps. */
 const keptNotes = 8;
 
-/** The mic: not yet asked (or detection is off), allowed or refused. */
-type Mic = "unknown" | "allowed" | "refused";
+/** The mic: not yet answered (or detection is off), allowed or refused. */
+export type Mic = "unknown" | "allowed" | "refused";
 
-/** `scale` is null when the run doesn't check notes: then it never asks for the mic. */
-export function useNotesHeard(scale: { root: NoteName; scaleType: ScaleType } | null, isListening: boolean) {
-  const isOn = scale !== null;
-  const root = scale?.root;
-  const scaleType = scale?.scaleType;
+/** Asks for the mic once when `isOn` (the run checks notes), and tells its answer. */
+export function useMic(isOn: boolean) {
   const [mic, setMic] = useState<Mic>("unknown");
-  const [notes, setNotes] = useState<NoteHeard[]>([]);
-  const nextKey = useRef(0);
-
   useEffect(() => {
     if (!isOn) return;
     let isLeft = false;
@@ -35,6 +29,15 @@ export function useNotesHeard(scale: { root: NoteName; scaleType: ScaleType } | 
       .then((isAllowed) => !isLeft && setMic(isAllowed ? "allowed" : "refused"));
     return () => void (isLeft = true);
   }, [isOn]);
+  return mic;
+}
+
+/** `scale` is null when the run doesn't check notes: then it never listens. */
+export function useNotesHeard(scale: { root: NoteName; scaleType: ScaleType } | null, mic: Mic, isListening: boolean) {
+  const root = scale?.root;
+  const scaleType = scale?.scaleType;
+  const [notes, setNotes] = useState<NoteHeard[]>([]);
+  const nextKey = useRef(0);
 
   useEffect(() => {
     if (mic !== "allowed" || !isListening || !root || !scaleType) return;
