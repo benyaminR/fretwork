@@ -50,8 +50,8 @@ describe("ExerciseScreen", () => {
     expect(screen.getByText("Oasis · capo 2")).toBeOnTheScreen();
     for (const chord of ["Em7", "G", "Dsus4", "A7sus4"]) expect(screen.getByRole("image", { name: `${chord} chord` })).toBeOnTheScreen();
     expect(screen.queryByRole("image", { name: "Cadd9 chord" })).toBeNull();
-    expect(screen.getByText("87 BPM · capo 2 · 82 bars · 4:18")).toBeOnTheScreen();
-    expect(factOf("Time")).toHaveTextContent("Time4:18 (song)");
+    expect(screen.getByText("87 BPM · capo 2 · 82 bars · 3:55")).toBeOnTheScreen();
+    expect(factOf("Time")).toHaveTextContent("Time3:55 (song)");
     expect(factOf("Tempo")).toHaveTextContent("Tempo87 BPM · 100%");
     expect(factOf("Click")).toHaveTextContent("ClickOff at start");
     expect(screen.queryByTestId("fact-Mic")).toBeNull();
@@ -61,7 +61,7 @@ describe("ExerciseScreen", () => {
     fakeBackend([{ ...wonderwall, songId: "knockin", name: "Knockin' on Heaven's Door" }]);
     await renderApp("/exercise/4");
     expect(await screen.findByText("Bob Dylan")).toBeOnTheScreen();
-    expect(screen.getByText("69 BPM · no capo · 40 bars · 2:31")).toBeOnTheScreen();
+    expect(screen.getByText("69 BPM · no capo · 40 bars · 2:29")).toBeOnTheScreen();
   });
 
   it("shows a custom exercise's note, and no mic", async () => {

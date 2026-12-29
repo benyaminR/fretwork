@@ -18,6 +18,14 @@ _Avoid_: Auth token
 One saved drill with its settings: a kind (chord changes, scale, play-along or custom), a name and the settings of its kind. Chord changes and custom exercises have a duration, a tempo and an optional target; scales a duration and a tempo but no target; play-along takes its length and tempo from its song and speed, and has no target.
 _Avoid_: Drill, task, item
 
+**Song**:
+One of the three songs a play-along exercise plays along to (Wonderwall, Knockin' on Heaven's Door, Stand By Me), with its artist, tempo, capo, length and the chords of each of its bars.
+_Avoid_: Track, tune
+
+**Speed**:
+How fast a play-along exercise plays its song, as a percentage of the song's own tempo (50 % to 100 %); the tempo and the length of the run follow from it.
+_Avoid_: Rate, playback speed
+
 **Library**:
 All the exercises of one account, grouped by kind.
 _Avoid_: Collection, catalogue
@@ -39,6 +47,10 @@ _Avoid_: Session, attempt, play
 **Count-in**:
 The one bar of four clicks before a run's timer starts, also after resume and restart.
 _Avoid_: Lead-in, pre-roll
+
+**Backing track**:
+The song's band (bass, drums, strings and guitar) rendered to sound, which a play-along run plays at its speed with the pitch kept, starting one empty bar before the song's first beat.
+_Avoid_: Audio file, music file
 
 **Detection**:
 A saved setting on chord-change and scale exercises: during a run the app listens through the microphone and counts chord changes, or checks each scale note against the scale.

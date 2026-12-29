@@ -109,6 +109,12 @@ describe("RunScreen", () => {
     expect(engine.heardClicks().map((click) => click.isAccent)).toEqual([true, false, false, false, true, false]);
   });
 
+  it("plays no track for an exercise that isn't a play-along", async () => {
+    await startChordMemory();
+    await advance(6);
+    expect(engine.tracks).toEqual([]);
+  });
+
   it("lights the tick of the beat it is on", async () => {
     await startChordMemory();
     await advance(4.2);

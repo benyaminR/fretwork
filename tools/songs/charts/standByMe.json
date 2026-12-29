@@ -1,0 +1,12 @@
+{
+  "title": "Stand By Me", "artist": "Ben E. King", "bpm": 118, "capo": 0,
+  "sections": [
+    {"name": "Intro", "energy": 1, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Verse", "energy": 2, "repeat": 2, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Chorus", "energy": 3, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Verse 2", "energy": 2, "repeat": 2, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Chorus 2", "energy": 3, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Bridge", "energy": 2, "chords": "| A | A | F#m | F#m | D | E | A | A |"},
+    {"name": "Last chorus", "energy": 3, "repeat": 2, "chords": "| A | A | F#m | F#m | D | E | A | A |"}
+  ]
+}
