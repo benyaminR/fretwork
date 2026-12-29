@@ -23,6 +23,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "pitchy": "^4.1.0",
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-audio-api": "^1.0.3",
@@ -37,6 +38,7 @@
     "@stryker-mutator/jest-runner": "^10.3.0",
     "@testing-library/react-native": "^14.2.0",
     "@types/jest": "30.0.0",
+    "@types/node": "^22.20.8",
     "@types/react": "~19.3.0",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
@@ -62,6 +64,11 @@
     ],
     "moduleNameMapper": {
       "^react-native-audio-api$": "react-native-audio-api/mock"
-    }
+    },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|pitchy))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ]
   }
 }

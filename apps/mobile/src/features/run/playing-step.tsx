@@ -1,6 +1,6 @@
-// The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo;
-// the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause and the
-// click; and the dim paused layer.
+// The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo,
+// and "Mic off" when a scale's detection has no mic; the exercise in the middle (faded under the count-in's giant
+// number); the floating bar with Restart, Pause and the click; and the dim paused layer.
 import { songs, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
@@ -15,7 +15,9 @@ import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
 import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./play-along";
 import { PlayAlongMiddle } from "./play-along-middle";
+import { ScaleMiddle } from "./scale-middle";
 import { songTracks } from "./song-tracks";
+import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -32,8 +34,24 @@ export function PlayingStep({
   onAskStop: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp, ...(exercise.kind === "playAlong" && playAlongClock(exercise)) });
+  const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
+  const mic = useMic(checksNotes);
+  // The count-in and the timer wait while the mic's question is open.
+  const isWaitingForMic = mic === "unknown";
+  const run = useRunClock({
+    bpm,
+    durationSeconds,
+    metronomeOn: exercise.metronomeOn,
+    onTimeUp,
+    isHeld: isWaitingForMic,
+    ...(exercise.kind === "playAlong" && playAlongClock(exercise)),
+  });
   const { shown, isPaused } = run;
+  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
+  const restart = () => {
+    run.restart();
+    notesHeard.forget();
+  };
   const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -59,24 +77,34 @@ export function PlayingStep({
           <BeatTicks beat={shown.beat} isLive={!isPaused} isClickOn={run.isClickOn || shown.isCountIn} />
           <Text style={[typography.number(13), { color: colors.muted }]}>{bpm} BPM</Text>
         </View>
+        {notesHeard.isMicRefused && (
+          <View style={styles.notice}>
+            <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · no note check</Text>
+          </View>
+        )}
       </View>
 
       <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingBottom: 110 }}>
         <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>
-          <Middle exercise={exercise} elapsed={shown.elapsed} />
+          {exercise.kind === "scale" ? (
+            <ScaleMiddle exercise={exercise} notes={notesHeard.notes} isChecking={checksNotes && !notesHeard.isMicRefused} isCountIn={shown.isCountIn} />
+          ) : (
+            <Middle exercise={exercise} elapsed={shown.elapsed} />
+          )}
         </View>
-        {shown.isCountIn && !isPaused && <CountIn count={shown.countIn} />}
+        {shown.isCountIn && !isPaused && !isWaitingForMic && <CountIn count={shown.countIn} />}
       </View>
 
       <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 10, alignItems: "center" }}>
         <FloatingBar>
-          <RoundButton symbol="arrow.counterclockwise" label="Restart" tone="plain" size={52} onPress={run.restart} />
+          <RoundButton symbol="arrow.counterclockwise" label="Restart" tone="plain" size={52} onPress={restart} />
           <RoundButton symbol={isPaused ? "play.fill" : "pause.fill"} label={isPaused ? "Resume" : "Pause"} tone="accent" size={64} onPress={isPaused ? run.resume : run.pause} />
           <ClickToggle isOn={run.isClickOn} onPress={run.toggleClick} />
         </FloatingBar>
       </View>
 
-      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
+      {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={restart} onStop={onAskStop} />}
     </View>
   );
 }
@@ -228,5 +256,6 @@ function PausedLayer({ shown, onResume, onRestart, onStop }: { shown: RunShown; 
 }
 
 const styles = StyleSheet.create({
+  notice: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 28, borderRadius: 14, marginTop: 6, backgroundColor: colors.raised },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
 });

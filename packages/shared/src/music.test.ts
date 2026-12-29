@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { chordChangesName, chordNames, chordShapes, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
+import { chordChangesName, chordNames, chordShapes, notePlaces, noteNames, playAlongBpm, playAlongSeconds, scaleBox, scaleName, scaleNotes, scaleTypeShapes, scaleTypes, songChords, songIds, songs } from "./music";
 
 describe("chordShapes", () => {
   it("holds the 14 built-in chords, in order", () => {
@@ -67,6 +67,34 @@ describe("notes and scale types", () => {
     expect(scaleNotes("A", "minorPentatonic")).toEqual(["A", "C", "D", "E", "G"]);
     expect(scaleNotes("B", "major")).toEqual(["B", "C#", "D#", "E", "F#", "G#", "A#"]);
     expect(scaleNotes("C", "blues")).toEqual(["C", "D#", "F", "F#", "G", "A#"]);
+  });
+});
+
+describe("notePlaces", () => {
+  it("finds the note on every string where it falls between the two frets", () => {
+    expect(notePlaces("A#", 5, 9)).toEqual([
+      { string: 0, fret: 6 },
+      { string: 2, fret: 8 },
+      { string: 5, fret: 6 },
+    ]);
+  });
+
+  it("counts both ends, the open string too", () => {
+    expect(notePlaces("E", 0, 4)).toEqual([
+      { string: 0, fret: 0 },
+      { string: 2, fret: 2 },
+      { string: 5, fret: 0 },
+    ]);
+    expect(notePlaces("G#", 0, 4)).toEqual([
+      { string: 0, fret: 4 },
+      { string: 3, fret: 1 },
+      { string: 5, fret: 4 },
+    ]);
+  });
+
+  it("wraps past the twelfth fret", () => {
+    expect(notePlaces("D#", 11, 15)).toContainEqual({ string: 0, fret: 11 });
+    expect(notePlaces("D#", 11, 15)).toContainEqual({ string: 2, fret: 13 });
   });
 });
 

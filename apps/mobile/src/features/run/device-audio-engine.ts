@@ -1,5 +1,7 @@
 // The audio engine on the device: one react-native-audio-api AudioContext in a playAndRecord session, resumed
-// after it is made, with the click, the track and the mic all on its clock.
+// after it is made, with the click, the track and the mic all on its clock. Opened with `-testMicFile <full path>`
+// (the simulator's launch argument), it hears that sound file instead of the mic.
+import { Settings } from "react-native";
 import { AudioContext, AudioManager, AudioRecorder, type AudioBuffer } from "react-native-audio-api";
 import type { AudioEngine } from "./audio-engine";
 import { clickTones } from "./metronome";
@@ -58,6 +60,8 @@ export function deviceAudioEngine(): AudioEngine {
     },
 
     listen(onBuffer) {
+      const testMicFile: unknown = Settings.get("testMicFile");
+      if (typeof testMicFile === "string" && testMicFile) return hearFile(testMicFile, onBuffer);
       const listening = (recorder ??= new AudioRecorder());
       listening.onAudioReady({ sampleRate: context.sampleRate, bufferLength, channelCount: 1 }, ({ buffer }) => onBuffer(buffer.getChannelData(0), buffer.sampleRate));
       void listening.start();
@@ -69,4 +73,28 @@ export function deviceAudioEngine(): AudioEngine {
 
     askMic: async () => (await AudioManager.requestRecordingPermissions()) === "Granted",
   };
+
+  /** Hands the file's first channel on in the mic's buffers, each when it would have been heard, once through. */
+  function hearFile(path: string, onBuffer: (samples: Float32Array, sampleRate: number) => void) {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let isStopped = false;
+    void context
+      .decodeAudioData(path)
+      .then((file) => {
+        if (isStopped) return;
+        const samples = file.getChannelData(0);
+        let at = 0;
+        timer = setInterval(() => {
+          if (at + bufferLength > samples.length) return clearInterval(timer);
+          onBuffer(samples.slice(at, at + bufferLength), file.sampleRate);
+          at += bufferLength;
+        }, (bufferLength / file.sampleRate) * 1000);
+      })
+      // A file it can't read is heard as silence.
+      .catch(() => undefined);
+    return () => {
+      isStopped = true;
+      clearInterval(timer);
+    };
+  }
 }

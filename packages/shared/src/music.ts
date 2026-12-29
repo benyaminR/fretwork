@@ -57,6 +57,15 @@ export function scaleNotes(root: NoteName, type: ScaleType): NoteName[] {
 /** The open strings, low E to high e, as the index of their note. */
 const openStrings = [4, 9, 2, 7, 11, 4];
 
+/** Where `note` is on each string, low E to high e, from fret `from` to fret `to`. */
+export function notePlaces(note: NoteName, from: number, to: number): { string: number; fret: number }[] {
+  return openStrings.flatMap((open, string) =>
+    Array.from({ length: to - from + 1 }, (_, index) => from + index)
+      .filter((fret) => noteNames[(open + fret) % 12] === note)
+      .map((fret) => ({ string, fret })),
+  );
+}
+
 export interface ScaleDot {
   /** 0 is the low E string. */
   string: number;

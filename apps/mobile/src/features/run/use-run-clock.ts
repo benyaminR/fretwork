@@ -1,7 +1,8 @@
 // Keeps a run going on the audio clock: schedules the metronome's clicks ahead, and tells the screen where the run is
 // (count-in, beat, seconds left) whenever that changes. Pause freezes the timer and the clicks; resume and restart
-// each start a new stretch with its own count-in. A play-along's track starts when each count-in is over, from where
-// the run is in it, and stops with the clicks. Leaving the run (stop, the end step) silences it.
+// each start a new stretch with its own count-in. Held (while the mic's question is open), it waits, and starts with its
+// count-in once it is let go. A play-along's track starts when each count-in is over, from where the run is in it, and
+// stops with the clicks. Leaving the run (stop, the end step) silences it.
 import { useEffect, useRef, useState } from "react";
 import { audioEngine, type PlayingTrack, type ScheduledSound } from "./audio-engine";
 import { clicksBefore, lookaheadSeconds } from "./metronome";
@@ -36,6 +37,8 @@ interface Settings {
   resumePoint?: (elapsed: number) => number;
   /** What of the time played the screen shows, in one text. */
   elapsedKey?: (elapsed: number) => string;
+  /** Waits to start while true: no count-in, no clicks, the timer full. */
+  isHeld?: boolean;
 }
 
 function shownAt(stretch: Stretch, bpm: number, durationSeconds: number, now: number): RunShown {
@@ -49,7 +52,7 @@ const shownKey = ({ isCountIn, countIn, beat, secondsLeft, elapsed }: RunShown, 
 
 const noElapsedKey = () => "";
 
-export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track, resumePoint = (elapsed) => elapsed, elapsedKey = noElapsedKey }: Settings) {
+export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track, resumePoint = (elapsed) => elapsed, elapsedKey = noElapsedKey, isHeld = false }: Settings) {
   const engine = audioEngine();
   // A stretch starts one lookahead from now, so that its first click is scheduled in time.
   const newStretch = (playedBefore: number): Stretch => ({ startsAt: engine.now() + lookaheadSeconds, playedBefore });
@@ -61,6 +64,8 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
   const nextBeat = useRef(0);
   /** The clicks scheduled and not yet played, which pause, restart, the click turned off and leaving take back. */
   const scheduled = useRef<{ time: number; sound: ScheduledSound }[]>([]);
+  /** Whether the run was held: its stretch starts anew when it is let go. */
+  const wasHeld = useRef(isHeld);
   const timeUp = useRef(onTimeUp);
   const keyOfElapsed = useRef(elapsedKey);
   useEffect(() => {
@@ -74,14 +79,21 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
   };
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || isHeld) return;
+    let current = stretch;
     const tick = () => {
       const now = engine.now();
-      const due = clicksBefore(stretch, { bpm, durationSeconds, isClickOn }, nextBeat.current, now + lookaheadSeconds);
+      if (wasHeld.current) {
+        // Let go: the run starts now, with its count-in.
+        wasHeld.current = false;
+        current = { startsAt: now + lookaheadSeconds, playedBefore: 0 };
+        setStretch(current);
+      }
+      const due = clicksBefore(current, { bpm, durationSeconds, isClickOn }, nextBeat.current, now + lookaheadSeconds);
       nextBeat.current = due.nextBeat;
       const stillToPlay = scheduled.current.filter((click) => click.time > now);
       scheduled.current = [...stillToPlay, ...due.clicks.map((click) => ({ time: click.time, sound: engine.scheduleClick(click.time, click.isAccent) }))];
-      const next = shownAt(stretch, bpm, durationSeconds, now);
+      const next = shownAt(current, bpm, durationSeconds, now);
       const nextKey = shownKey(next, keyOfElapsed.current);
       if (nextKey !== lastShownKey.current) {
         lastShownKey.current = nextKey;
@@ -94,7 +106,7 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
     };
     const timer = setInterval(tick, tickMs);
     return () => clearInterval(timer);
-  }, [engine, stretch, isPaused, isClickOn, bpm, durationSeconds]);
+  }, [engine, stretch, isPaused, isHeld, isClickOn, bpm, durationSeconds]);
 
   // The track starts when the stretch's count-in is over, from where the run is in it; pause, restart and leaving stop it.
   const asset = track?.asset;

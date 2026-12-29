@@ -30,6 +30,7 @@ By feature (`auth`, `exercises`, `programs`, `run`, `detection`, `history`, `tun
 ## Settings
 
 - The app finds the backend through the `apiUrl` launch argument, else `EXPO_PUBLIC_API_URL`, else `http://localhost:3000` (`apps/mobile/src/api/api-url.ts`).
+- In the simulator, the `testMicFile` launch argument (a full path, such as `apps/mobile/test-sounds/a-minor-pentatonic.wav`) makes the app hear that sound file instead of the microphone (`apps/mobile/src/features/run/device-audio-engine.ts`).
 - The backend reads `PORT` and `DATABASE_FILE`. `start`, `dev` and `seed` load the git-ignored root `.env` when it exists (an empty value counts as unset), and a secret is only ever read by the backend, from there; `.env.example` names each one without its value.
 
 ## Tests
