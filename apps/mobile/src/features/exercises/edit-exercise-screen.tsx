@@ -1,5 +1,6 @@
 // Edit exercise, or a new one: the kind (when new), the name, the settings of its kind, duration and tempo, the
-// switches and the target. Save goes back; Delete exercise asks first, then goes back to Exercises.
+// switches and the target. Save goes back (a new exercise made for a program is added to it); Delete exercise asks
+// first, naming the programs it is in, then goes back to Exercises.
 import {
   chordNames,
   exerciseKindNames,
@@ -20,7 +21,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { createExercise, deleteExercise, getExercise, updateExercise } from "../../api/client";
+import { createExercise, deleteExercise, getExercise, getProgram, listPrograms, updateExercise, updateProgram } from "../../api/client";
 import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
 import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
@@ -32,11 +33,17 @@ import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "./use-loaded";
 import { WideButton } from "../../components/wide-button";
 
+/** Adds an exercise at the end of a program. */
+async function addToProgram(programId: number, exerciseId: number) {
+  const program = await getProgram(programId);
+  await updateProgram(programId, { name: program.name, exerciseIds: [...program.exerciseIds, exerciseId] });
+}
+
 const isKind = (kind: string | undefined): kind is ExerciseKind => exerciseKinds.includes(kind as ExerciseKind);
 
 export function EditExerciseScreen() {
-  const params = useLocalSearchParams<{ id?: string; kind?: string }>();
-  return isKind(params.kind) ? <ExerciseForm initial={params.kind} /> : <LoadedForm id={Number(params.id)} />;
+  const params = useLocalSearchParams<{ id?: string; kind?: string; programId?: string }>();
+  return isKind(params.kind) ? <ExerciseForm initial={params.kind} programId={params.programId ? Number(params.programId) : undefined} /> : <LoadedForm id={Number(params.id)} />;
 }
 
 function LoadedForm({ id }: { id: number }) {
@@ -56,8 +63,8 @@ function LoadedForm({ id }: { id: number }) {
   );
 }
 
-/** `initial` is the exercise to edit, or the kind of a new one. */
-function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
+/** `initial` is the exercise to edit, or the kind of a new one; a new one made for a program is added to `programId`. */
+function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind; programId?: number }) {
   const insets = useSafeAreaInsets();
   const saved = typeof initial === "string" ? undefined : initial;
   const [draft, setDraft] = useState<ExerciseDraft>(() => (typeof initial === "string" ? newDraft(initial) : draftOf(initial)));
@@ -96,17 +103,25 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
     }
   };
 
+  // A new exercise made but not yet added to its program: Save again saves it rather than making a second one.
+  const created = useRef<Exercise>(undefined);
   const save = () =>
     run(async () => {
       const body = requestOf(draft);
-      await (saved ? updateExercise(saved.id, body) : createExercise(body));
+      if (saved) await updateExercise(saved.id, body);
+      else {
+        created.current = await (created.current ? updateExercise(created.current.id, body) : createExercise(body));
+        if (programId !== undefined) await addToProgram(programId, created.current.id);
+      }
       announceExerciseChange();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     });
 
-  const askToDelete = (exercise: Exercise) =>
-    Alert.alert(`Delete “${exercise.name}”?`, "Its past results stay in your history.", [
+  const askToDelete = async (exercise: Exercise) => {
+    const programs = await listPrograms().catch(() => []);
+    const inPrograms = programs.filter((program) => program.exerciseIds.includes(exercise.id)).map((program) => `“${program.name}”`);
+    Alert.alert(`Delete “${exercise.name}”?`, `${inPrograms.length ? `It is also removed from ${inPrograms.join(", ")}. ` : ""}Its past results stay in your history.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -119,6 +134,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
           }),
       },
     ]);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
@@ -204,7 +220,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
         )}
         {error && <Text style={{ color: colors.bad, fontSize: 15, fontWeight: "600" }}>{error}</Text>}
         <WideButton title={saved ? "Save" : "Create exercise"} isBusy={isBusy} onPress={save} />
-        {saved && <WideButton title="Delete exercise" tone="bad" onPress={() => askToDelete(saved)} />}
+        {saved && <WideButton title="Delete exercise" tone="bad" onPress={() => void askToDelete(saved)} />}
       </ScrollView>
     </View>
   );

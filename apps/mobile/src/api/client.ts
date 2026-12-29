@@ -7,8 +7,11 @@ import {
   exerciseList,
   historyEntry,
   historyList,
+  program,
+  programList,
   type ExerciseRequest,
   type HistoryEntryRequest,
+  type ProgramRequest,
   type SignInRequest,
   type SignUpRequest,
 } from "@fretwork/shared";
@@ -75,3 +78,12 @@ export const saveHistoryEntry = (body: HistoryEntryRequest) => request("/history
 
 /** The practice history, newest first; only one exercise's entries when it is given. */
 export const listHistory = (exerciseId?: number) => request(exerciseId === undefined ? "/history" : `/history?exerciseId=${exerciseId}`, { answer: historyList });
+export const listPrograms = () => request("/programs", { answer: programList });
+
+export const getProgram = (id: number) => request(`/programs/${id}`, { answer: program });
+
+export const createProgram = (body: ProgramRequest) => request("/programs", { method: "POST", body, answer: program });
+
+export const updateProgram = (id: number, body: ProgramRequest) => request(`/programs/${id}`, { method: "PUT", body, answer: program });
+
+export const deleteProgram = (id: number) => request(`/programs/${id}`, { method: "DELETE" });

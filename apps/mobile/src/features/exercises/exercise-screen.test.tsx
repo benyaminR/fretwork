@@ -129,7 +129,7 @@ describe("ExerciseScreen", () => {
     });
 
     it("lists the exercise's own results, newest first, with the day and time, program or On its own, result and mark", async () => {
-      const { requests } = fakeBackend(undefined, [tuesday, saturday, today, otherExercise]);
+      const { requests } = fakeBackend(undefined, [], [tuesday, saturday, today, otherExercise]);
       await renderApp("/exercise/1");
       expect(await screen.findByText("Past results")).toBeOnTheScreen();
       expect(await screen.findByTestId("past-result-7")).toBeOnTheScreen();
@@ -147,14 +147,14 @@ describe("ExerciseScreen", () => {
     });
 
     it("says nothing is there yet before the first result", async () => {
-      fakeBackend(undefined, [otherExercise]);
+      fakeBackend(undefined, [], [otherExercise]);
       await renderApp("/exercise/1");
       expect(await screen.findByText("Nothing yet. Play it once and the result shows up here.")).toBeOnTheScreen();
       expect(screen.queryByTestId(/^past-result-/)).toBeNull();
     });
 
     it("says when the results can't load, and loads them again", async () => {
-      const { fetch } = fakeBackend(undefined, [today]);
+      const { fetch } = fakeBackend(undefined, [], [today]);
       const answer = fetch.getMockImplementation()!;
       fetch.mockImplementation(async (url: string, init?: RequestInit) => (url.includes("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
       await renderApp("/exercise/1");

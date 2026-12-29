@@ -1,7 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Alert, Keyboard, ScrollView, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { chordMemory, fakeBackend, gc } from "../../../fake-backend";
+import { chordMemory, fakeBackend, gc, library, morningWarmUp, sundayJam } from "../../../fake-backend";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
 import { EditExerciseScreen } from "./edit-exercise-screen";
@@ -284,6 +284,19 @@ describe("EditExerciseScreen", () => {
       expect(sent("DELETE")).toEqual([{ method: "DELETE", path: "/exercises/1", body: undefined }]);
       expect(await screen.findByText("Chord changes · 1")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "G ↔ C" })).toBeNull();
+      alert.mockRestore();
+    });
+
+    it("names the programs the exercise is in before deleting it, and takes it out of them", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      backend = fakeBackend(library, [morningWarmUp, { ...sundayJam, exerciseIds: [gc.id, gc.id] }, { id: 3, name: "Scales only", exerciseIds: [3] }]);
+      await openEditor(1, "G ↔ C");
+      await press("Delete exercise");
+      expect(alert).toHaveBeenCalledWith("Delete “G ↔ C”?", "It is also removed from “Morning warm-up”, “Sunday jam”. Its past results stay in your history.", expect.any(Array));
+      const buttons = alert.mock.calls[0]![2] as AlertButton[];
+      await act(async () => buttons.find((button) => button.text === "Delete")!.onPress!());
+      expect(await screen.findByRole("header", { name: "Exercises" })).toBeOnTheScreen();
+      expect(backend.savedPrograms.map((program) => program.exerciseIds)).toEqual([[6, 3, 5], [], [3]]);
       alert.mockRestore();
     });
 
