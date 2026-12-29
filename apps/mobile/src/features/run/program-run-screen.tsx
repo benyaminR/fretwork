@@ -2,7 +2,7 @@
 // end step when it asks for a count, and the summary after the last exercise or a stop. Each exercise is saved to the
 // practice history with the program's name as it ends; Done goes back to where the run started.
 import { runTiming, type Exercise, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,11 +15,12 @@ import { WideButton } from "../../components/wide-button";
 import { colors, typography } from "../../theme";
 import { settingsLine, targetLine } from "../exercises/exercise-text";
 import { useLoaded } from "../exercises/use-loaded";
-import { exercisesOf } from "../programs/programs-list";
+import { exercisesOf } from "../programs/program-exercises";
 import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
 import { asksCount, resultLabel } from "./run-text";
 import { Mark } from "./summary-step";
+import { leave } from "../../lib/leave";
 
 type Outcome = Pick<HistoryEntryRequest, "status" | "result">;
 
@@ -33,9 +34,6 @@ type Step =
   | { name: "saving" }
   | { name: "saveFailed"; outcome: Outcome; then: Then; message: string }
   | { name: "summary"; isStopped: boolean };
-
-/** Back to where the run started; home when it was opened by itself. */
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export function ProgramRunScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,8 +58,10 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
   const [index, setIndex] = useState(0);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [step, setStep] = useState<Step>({ name: "nextUp" });
-  // One entry per exercise: a Stop question still open when the time ran out and the end was saved saves nothing more.
+  // One entry per exercise: a Stop question still open when the time ran out and the end was saved saves nothing more,
+  // and one answered while that end is being saved stops once it is.
   const isSaving = useRef(false);
+  const isStopAsked = useRef(false);
   const savedCount = useRef(0);
   const exercise = exercises[index]!;
   const isLast = index === exercises.length - 1;
@@ -75,7 +75,7 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
       const entry = await saveHistoryEntry({ exerciseId: exercise.id, programName: name, ...outcome });
       savedCount.current += 1;
       setEntries((saved) => [...saved, entry]);
-      if (then === "stop" || isLast) setStep({ name: "summary", isStopped: then === "stop" });
+      if (then === "stop" || isStopAsked.current || isLast) setStep({ name: "summary", isStopped: then === "stop" || !isLast });
       else {
         setIndex(index + 1);
         setStep({ name: "nextUp" });
@@ -86,7 +86,10 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
     isSaving.current = false;
   };
 
-  /** Stops the program: the exercise it was asked during is saved as stopped, unless it never started or was saved meanwhile. */
+  /**
+   * Stops the program: the exercise it was asked during is saved as stopped, unless it never started or was saved
+   * meanwhile. A program whose every exercise is saved meanwhile is done, not stopped.
+   */
   const askStop = () => {
     const hasStarted = step.name !== "nextUp";
     Alert.alert("Stop program?", "Finished exercises stay saved.", [
@@ -95,7 +98,9 @@ function ProgramRun({ name, exercises }: { name: string; exercises: Exercise[] }
         text: "Stop",
         style: "destructive",
         onPress: () => {
-          if (hasStarted && savedCount.current === index) void save({ status: "stopped", result: null }, "stop");
+          if (isSaving.current) isStopAsked.current = true;
+          else if (savedCount.current === exercises.length) return;
+          else if (hasStarted && savedCount.current === index) void save({ status: "stopped", result: null }, "stop");
           else setStep({ name: "summary", isStopped: true });
         },
       },

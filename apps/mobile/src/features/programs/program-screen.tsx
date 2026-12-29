@@ -19,9 +19,10 @@ import { settingsLine } from "../exercises/exercise-text";
 import { useLoaded } from "../exercises/use-loaded";
 import { AddExerciseSheet } from "./add-exercise-sheet";
 import { programLine, programSeconds } from "./program-time";
-import { exercisesOf } from "./programs-list";
+import { exercisesOf } from "./program-exercises";
 import { SortableList } from "./sortable-list";
 import { clock } from "../../lib/clock";
+import { leave } from "../../lib/leave";
 
 const rowHeight = 68;
 const rowGap = 8;
@@ -29,7 +30,8 @@ const rowGap = 8;
 /** A program as the screen keeps it: without an id until it is saved. */
 type Draft = Omit<Program, "id">;
 
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+/** What a program saved without a name is called. */
+const unnamed = "New program";
 
 export function ProgramScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,7 +66,7 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
 
   const save = (next: Draft, { creates = next.exerciseIds.length > 0 } = {}): Promise<number | undefined> => {
     const job = saving.current.then(async () => {
-      const body: ProgramRequest = { name: next.name.trim() || "New program", exerciseIds: next.exerciseIds };
+      const body: ProgramRequest = { name: next.name.trim() || unnamed, exerciseIds: next.exerciseIds };
       const id = idOfSaved.current;
       if (id === undefined && !creates) return undefined;
       const saved = id === undefined ? await createProgram(body) : await updateProgram(id, body);
@@ -114,7 +116,7 @@ function ProgramEditor({ initial, library: initialLibrary }: { initial: Program 
   };
 
   const askToDelete = () =>
-    Alert.alert(`Delete “${draft.name.trim() || "New program"}”?`, "Its exercises stay in your library, and past results stay in your history.", [
+    Alert.alert(`Delete “${draft.name.trim() || unnamed}”?`, "Its exercises stay in your library, and past results stay in your history.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",

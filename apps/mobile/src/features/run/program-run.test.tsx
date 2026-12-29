@@ -223,6 +223,38 @@ describe("running a program", () => {
     expect(await screen.findByText("Program stopped")).toBeOnTheScreen();
   });
 
+  it("stops after the save when Stop is answered while the end is being saved", async () => {
+    await startMorningWarmUp();
+    const answers = backend.fetch.getMockImplementation()!;
+    let answerSave = () => {};
+    backend.fetch.mockImplementation(async (url, init) => {
+      if (!url.endsWith("/history")) return answers(url, init);
+      await new Promise<void>((resolve) => (answerSave = resolve));
+      return answers(url, init);
+    });
+    await press("Start");
+    await press("Stop");
+    await advance(124.2);
+    await answerStop("Stop");
+    await act(async () => answerSave());
+    expect(await screen.findByText("Program stopped")).toBeOnTheScreen();
+    expect(historyRequests()).toEqual([{ exerciseId: chromaticWarmUp.id, programName: "Morning warm-up", status: "finished", result: "done" }]);
+    expect(screen.getByTestId("summary-row-2")).toHaveTextContent("02G ↔ CNot played");
+  });
+
+  it("is done, not stopped, when the last exercise ended while it asked about stopping", async () => {
+    backend = fakeBackend(library, [{ id: 2, name: "Quick one", exerciseIds: [chromaticWarmUp.id] }]);
+    await renderApp("/run/program/2");
+    await screen.findByText("Next up · 1/1");
+    await press("Start");
+    await press("Stop");
+    await advance(124.2);
+    expect(await screen.findByText("Program done")).toBeOnTheScreen();
+    await answerStop("Stop");
+    expect(screen.getByText("Program done")).toBeOnTheScreen();
+    expect(historyRequests()).toHaveLength(1);
+  });
+
   it("goes back with Done to where the run started", async () => {
     await renderApp(`/program/${morningWarmUp.id}`);
     await fireEvent.press(await screen.findByRole("button", { name: "Play program · 7:00" }));

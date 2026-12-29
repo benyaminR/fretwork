@@ -175,6 +175,26 @@ describe("ProgramScreen", () => {
     expect(backend.savedPrograms[0]!.exerciseIds).toEqual([...morningWarmUp.exerciseIds, 7]);
   });
 
+  it("makes the new exercise once when adding it to the program failed and it is tried again", async () => {
+    await openMorningWarmUp();
+    await press("Add exercise");
+    await press("New custom exercise");
+    await screen.findByRole("header", { name: "New custom" });
+    await fireEvent.changeText(screen.getByLabelText("Name"), "Spider walk");
+    const answers = backend.fetch.getMockImplementation()!;
+    backend.fetch.mockImplementation(async (url, init) => {
+      if (url.endsWith(`/programs/${morningWarmUp.id}`) && init?.method === "PUT") throw new TypeError("Network request failed");
+      return answers(url, init);
+    });
+    await press("Create exercise");
+    expect(await screen.findByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
+    backend.fetch.mockImplementation(answers);
+    await press("Create exercise");
+    expect(await screen.findByText("Spider walk")).toBeOnTheScreen();
+    expect(backend.saved.filter((exercise) => exercise.name === "Spider walk")).toHaveLength(1);
+    expect(backend.savedPrograms[0]!.exerciseIds).toEqual([...morningWarmUp.exerciseIds, 7]);
+  });
+
   it("asks before deleting the program, then goes back to the programs", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await renderApp("/");

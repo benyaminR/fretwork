@@ -103,13 +103,15 @@ function ExerciseForm({ initial, programId }: { initial: Exercise | ExerciseKind
     }
   };
 
+  // A new exercise made but not yet added to its program: Save again saves it rather than making a second one.
+  const created = useRef<Exercise>(undefined);
   const save = () =>
     run(async () => {
       const body = requestOf(draft);
       if (saved) await updateExercise(saved.id, body);
       else {
-        const created = await createExercise(body);
-        if (programId !== undefined) await addToProgram(programId, created.id);
+        created.current = await (created.current ? updateExercise(created.current.id, body) : createExercise(body));
+        if (programId !== undefined) await addToProgram(programId, created.current.id);
       }
       announceExerciseChange();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useState, type ReactNode } from "react";
 import { Animated, Pressable, Text, View, type GestureResponderEvent, type GestureResponderHandlers } from "react-native";
 import { colors } from "../../theme";
+import { dropIndex } from "./drop-index";
 
 const removeWidth = 96;
 
@@ -75,7 +76,7 @@ function Row({
     },
     onResponderMove: (event: GestureResponderEvent) => dragY.setValue(event.nativeEvent.pageY - dragStart),
     onResponderRelease: (event: GestureResponderEvent) => {
-      const to = Math.max(0, Math.min(count - 1, index + Math.round((event.nativeEvent.pageY - dragStart) / step)));
+      const to = dropIndex({ from: index, count, movedBy: event.nativeEvent.pageY - dragStart, step });
       endDrag();
       if (to === index) return;
       Haptics.selectionAsync();

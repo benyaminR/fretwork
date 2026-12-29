@@ -9,13 +9,10 @@ import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
 import { colors, typography } from "../../theme";
 import { useLoaded } from "../exercises/use-loaded";
+import { exercisesOf } from "./program-exercises";
 import { programLine } from "./program-time";
 
 const openNew = () => router.push("/program/new");
-
-/** The exercises of a program, in order, from the library. */
-export const exercisesOf = (program: Pick<Program, "exerciseIds">, library: readonly Exercise[]) =>
-  program.exerciseIds.map((id) => library.find((exercise) => exercise.id === id)).filter((exercise): exercise is Exercise => exercise !== undefined);
 
 const loadProgramsAndLibrary = () => Promise.all([listPrograms(), listExercises()]);
 
