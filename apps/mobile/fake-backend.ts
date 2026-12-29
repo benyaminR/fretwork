@@ -31,6 +31,7 @@ export function fakeBackend(exercises: Exercise[] = library) {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
     const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
     requests.push({ method, path, body });
+    if (path === "/auth/sign-in") return answer(200, { token: "token-1", email: "ana@example.com" });
     if (path === "/auth/sign-out") return answer(204);
     if (path === "/exercises" && method === "GET") return answer(200, saved);
     const id = Number(/^\/exercises\/(\d+)$/.exec(path)?.[1]);

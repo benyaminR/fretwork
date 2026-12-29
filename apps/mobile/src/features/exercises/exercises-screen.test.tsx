@@ -65,6 +65,15 @@ describe("ExercisesScreen", () => {
     alert.mockRestore();
   });
 
+  it("loads the library right after signing in", async () => {
+    await renderApp();
+    await fireEvent.changeText(await screen.findByPlaceholderText("Email"), "ana@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Password"), "fretwork123");
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Chord changes · 2")).toBeOnTheScreen();
+    expect(screen.queryByTestId("loading")).toBeNull();
+  });
+
   describe("the library", () => {
     beforeEach(keepSession);
 

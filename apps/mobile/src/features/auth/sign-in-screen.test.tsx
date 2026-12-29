@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { colors } from "../../theme";
 import { ExercisesScreen } from "../exercises/exercises-screen";
 import { SessionLayout } from "./session-layout";
@@ -63,7 +63,8 @@ describe("SignInScreen", () => {
     await fillIn("Ana@Example.com ", "fretwork123");
     await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("header", { name: "Exercises" })).toBeOnTheScreen();
-    expect(sent).toEqual([{ url: "http://localhost:3000/auth/sign-in", method: "POST", body: { email: "Ana@Example.com", password: "fretwork123" }, authorization: undefined }]);
+    expect(sent[0]).toEqual({ url: "http://localhost:3000/auth/sign-in", method: "POST", body: { email: "Ana@Example.com", password: "fretwork123" }, authorization: undefined });
+    await waitFor(() => expect(sent[1]).toEqual({ url: "http://localhost:3000/exercises", method: "GET", body: undefined, authorization: "Bearer token-1" }));
     expect(JSON.parse((await SecureStore.getItemAsync("fretwork.session"))!)).toEqual({ token: "token-1", email: "ana@example.com" });
   });
 
@@ -98,7 +99,8 @@ describe("SignInScreen", () => {
     await fillIn("bo@example.com", "fretwork123");
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("header", { name: "Exercises" })).toBeOnTheScreen();
-    expect(sent.map(({ url, body }) => ({ url, body }))).toEqual([{ url: "http://localhost:3000/auth/sign-up", body: { email: "bo@example.com", password: "fretwork123" } }]);
+    expect(sent[0]).toEqual({ url: "http://localhost:3000/auth/sign-up", method: "POST", body: { email: "bo@example.com", password: "fretwork123" }, authorization: undefined });
+    await waitFor(() => expect(sent[1]).toEqual({ url: "http://localhost:3000/exercises", method: "GET", body: undefined, authorization: "Bearer token-2" }));
     expect(JSON.parse((await SecureStore.getItemAsync("fretwork.session"))!)).toEqual({ token: "token-2", email: "bo@example.com" });
   });
 

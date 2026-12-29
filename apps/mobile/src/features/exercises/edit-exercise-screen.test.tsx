@@ -32,6 +32,12 @@ describe("EditExerciseScreen", () => {
   const sent = (method: string) => backend.requests.filter((request) => request.method === method);
 
   describe("a new exercise", () => {
+    it("gives each kind tab the width of its name, so that Chord changes isn't cut off", async () => {
+      await startNew("New custom exercise");
+      for (const tab of screen.getAllByRole("tab")) expect(tab).toHaveStyle({ flexGrow: 1, flexBasis: "auto" });
+      expect(within(screen.getByRole("tab", { name: "Chord changes" })).getByText("Chord changes")).toHaveProp("adjustsFontSizeToFit", true);
+    });
+
     it("shows a close button, the kind to choose, the name, and Create exercise; no Delete", async () => {
       await startNew("New chord changes");
       expect(screen.getByRole("button", { name: "Close" })).toBeOnTheScreen();

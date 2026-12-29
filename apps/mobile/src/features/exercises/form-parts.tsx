@@ -91,9 +91,9 @@ export function Segments<T extends string>({ options, chosen, onChoose }: { opti
             Haptics.selectionAsync();
             onChoose(key);
           }}
-          style={{ flex: 1, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: key === chosen ? colors.accent : "transparent" }}
+          style={{ flexGrow: 1, flexShrink: 1, flexBasis: "auto", paddingHorizontal: 8, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: key === chosen ? colors.accent : "transparent" }}
         >
-          <Text numberOfLines={1} style={{ color: key === chosen ? colors.onAccent : colors.text, fontSize: 12, fontWeight: "800" }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: key === chosen ? colors.onAccent : colors.text, fontSize: 12, fontWeight: "800" }}>
             {label}
           </Text>
         </Pressable>
