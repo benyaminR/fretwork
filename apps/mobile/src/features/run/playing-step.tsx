@@ -34,7 +34,7 @@ export function PlayingStep({
   const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
   const mic = useMic(checksNotes);
   // The count-in and the timer wait while the mic's question is open.
-  const isWaitingForMic = checksNotes && mic === "unknown";
+  const isWaitingForMic = mic === "unknown";
   const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp, isHeld: isWaitingForMic });
   const { shown, isPaused } = run;
   const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
