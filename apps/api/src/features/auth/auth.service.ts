@@ -1,6 +1,7 @@
 import type { AuthResponse, SignInRequest, SignUpRequest } from "@fretwork/shared";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { exercisesService } from "../exercises/exercises.service";
 import { authRepository } from "./auth.repository";
 
 /** The database the repository opens on: the layer rules keep the service from importing it. */
@@ -44,7 +45,13 @@ export function authService(database: Database) {
       const passwordHash = (await hashOf(password, passwordSalt, hashLength)).toString("hex");
       // Looked up after the hash, so that no other sign-up can come between the look-up and the insert.
       if (repository.findAccountByEmail(email)) throw new AuthError("emailTaken", "That email already has an account.");
-      return startSession(repository.insertAccount({ email, passwordSalt, passwordHash }));
+      // One transaction, so that an account never exists without its ready-made exercises.
+      const account = database.$client.transaction(() => {
+        const newAccount = repository.insertAccount({ email, passwordSalt, passwordHash });
+        exercisesService(database).addReadyMade(newAccount.id);
+        return newAccount;
+      })();
+      return startSession(account);
     },
 
     async signIn({ email, password }: SignInRequest) {
@@ -56,6 +63,11 @@ export function authService(database: Database) {
     },
 
     signOut: (token: string) => repository.deleteSession(tokenHashOf(token)),
+
+    accountOfEmail(email: string): Account | undefined {
+      const account = repository.findAccountByEmail(email);
+      return account && { id: account.id, email: account.email };
+    },
 
     accountOfToken(token: string): Account | undefined {
       const account = repository.findAccountOfSession(tokenHashOf(token));

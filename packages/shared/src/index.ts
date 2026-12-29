@@ -1,4 +1,5 @@
 export * from "./auth";
 export * from "./error";
+export * from "./exercises";
 export * from "./health";
 export * from "./music";

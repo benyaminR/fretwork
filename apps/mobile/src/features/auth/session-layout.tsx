@@ -1,16 +1,22 @@
 // The root layout: sign-in while nobody is signed in, every other screen only with a session.
-import { Stack } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider, type Theme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { colors } from "../../theme";
 import { SessionProvider, useSession } from "./session";
 
+// The navigation's own ground, shown while screens close (Delete exercise closes two at once): dark like the app,
+// not the light grey it has by default.
+const theme: Theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.ground } };
+
 export function SessionLayout() {
   return (
-    <SessionProvider>
-      <StatusBar style="light" />
-      <SessionStack />
-    </SessionProvider>
+    <ThemeProvider value={theme}>
+      <SessionProvider>
+        <StatusBar style="light" />
+        <SessionStack />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 
@@ -23,6 +29,8 @@ function SessionStack() {
       {/* Every new screen goes in this group, so that it needs a session. */}
       <Stack.Protected guard={isSignedIn} redirectTo="sign-in">
         <Stack.Screen name="index" />
+        <Stack.Screen name="exercise/[id]" />
+        <Stack.Screen name="edit-exercise" options={{ presentation: "fullScreenModal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="index">
         <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

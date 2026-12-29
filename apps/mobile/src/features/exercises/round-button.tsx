@@ -4,9 +4,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { Pressable } from "react-native";
 import { colors } from "../../theme";
 
-const size = 44;
-
-export function RoundButton({ symbol, label, onPress }: { symbol: SymbolViewProps["name"]; label: string; onPress: () => void }) {
+export function RoundButton({ symbol, label, onPress, size = 44 }: { symbol: SymbolViewProps["name"]; label: string; onPress: () => void; size?: number }) {
   return (
     <Pressable
       accessibilityRole="button"
