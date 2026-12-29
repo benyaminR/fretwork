@@ -1,6 +1,9 @@
 // A fake audio engine for the screen tests, in place of the device's: its clock is Jest's fake clock (in seconds from
 // when it was put in place), it keeps every click and track it was asked to play, and its mic hears the buffers a test
 // gives it.
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { replaceAudioEngine, type AudioEngine } from "./src/features/run/audio-engine";
 
 export interface FakeTrack {
@@ -87,3 +90,13 @@ export function tone(hz: number, loudness = 0.3, sampleRate = 48000) {
 
 /** One buffer of the mic hearing nothing. */
 export const silence = () => new Float32Array(4096);
+
+/** The mic's buffers (4096 samples) hearing a 16-bit mono wav at 48 kHz in test-sounds, its samples after the 44-byte header. */
+export function soundFileBuffers(name: string) {
+  const file = readFileSync(join(__dirname, "test-sounds", name));
+  if (file.readUInt32LE(24) !== 48000) throw new Error(`${name} is not at 48 kHz`);
+  const samples = Float32Array.from({ length: (file.length - 44) / 2 }, (_, index) => file.readInt16LE(44 + index * 2) / 32768);
+  const buffers: Float32Array[] = [];
+  for (let at = 0; at + 4096 <= samples.length; at += 4096) buffers.push(samples.slice(at, at + 4096));
+  return buffers;
+}

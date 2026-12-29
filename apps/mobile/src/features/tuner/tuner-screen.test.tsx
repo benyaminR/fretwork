@@ -91,11 +91,11 @@ describe("TunerScreen", () => {
 
   it("shows a sharp string: SHARP · TUNE DOWN and the cents with a plus", async () => {
     await openTuner();
-    await play(202.89);
+    await play(199.43);
     expect(screen.getByText("Sharp · tune down")).toBeOnTheScreen();
     expect(note()).toHaveTextContent("G");
     expect(octave()).toHaveTextContent("3");
-    expect(screen.getByText("+60 cents")).toBeOnTheScreen();
+    expect(screen.getByText("+30 cents")).toBeOnTheScreen();
     expect(stringBox("String 3, G")).toBeSelected();
   });
 

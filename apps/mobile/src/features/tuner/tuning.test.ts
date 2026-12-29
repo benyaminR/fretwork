@@ -1,8 +1,5 @@
-/// <reference types="node" />
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { silence, tone } from "../../../fake-audio-engine";
-import { listenForReadings, readingOf } from "./tuning";
+import { silence, soundFileBuffers, tone } from "../../../fake-audio-engine";
+import { listenForReadings, readingOf, type TunerReading } from "./tuning";
 
 const sampleRate = 48000;
 
@@ -32,13 +29,18 @@ describe("readingOf", () => {
     expect(readingOf(106.87)).toMatchObject({ string: 1, note: "A", cents: -50 });
   });
 
-  it("finds the low E at 80 Hz, 51 cents flat", () => {
-    expect(readingOf(80)).toMatchObject({ string: 0, note: "E", octave: 2, cents: -51, isInTune: false });
+  it("holds the cents at ±50 further off, the Hz as heard", () => {
+    expect(readingOf(113.88)).toMatchObject({ string: 1, note: "A", cents: 50, hz: 113.88 });
+    expect(readingOf(106.24)).toMatchObject({ string: 1, note: "A", cents: -50, hz: 106.24 });
+  });
+
+  it("finds the low E at 80 Hz, held at 50 cents flat", () => {
+    expect(readingOf(80)).toMatchObject({ string: 0, note: "E", octave: 2, cents: -50, hz: 80, isInTune: false });
   });
 
   it("takes the nearer string between two: 215 Hz is G3 sharp, 230 Hz is B3 flat", () => {
-    expect(readingOf(215)).toMatchObject({ string: 3, note: "G", octave: 3, cents: 160 });
-    expect(readingOf(230)).toMatchObject({ string: 4, note: "B", octave: 3, cents: -123 });
+    expect(readingOf(215)).toMatchObject({ string: 3, note: "G", octave: 3, cents: 50 });
+    expect(readingOf(230)).toMatchObject({ string: 4, note: "B", octave: 3, cents: -50 });
   });
 
   it("tells the high e of the test sounds: 20 cents flat at 325.88 Hz", () => {
@@ -102,14 +104,11 @@ describe("listenForReadings", () => {
 });
 
 describe("the test sounds", () => {
-  /** The readings of a 16-bit mono wav at 48 kHz in test-sounds, read in the mic's 4096-sample buffers. */
+  /** The readings of a sound file in test-sounds. */
   function readingsOf(name: string) {
-    const file = readFileSync(join(__dirname, "../../../test-sounds", name));
-    expect(file.readUInt32LE(24)).toBe(48000);
-    const samples = Float32Array.from({ length: (file.length - 44) / 2 }, (_, index) => file.readInt16LE(44 + index * 2) / 32768);
-    const readings: (ReturnType<typeof readingOf> | null)[] = [];
+    const readings: (TunerReading | null)[] = [];
     const hear = listenForReadings((reading) => readings.push(reading));
-    for (let at = 0; at + 4096 <= samples.length; at += 4096) hear(samples.slice(at, at + 4096), 48000);
+    soundFileBuffers(name).forEach((samples) => hear(samples, 48000));
     return readings;
   }
 

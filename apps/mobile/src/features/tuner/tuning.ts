@@ -1,5 +1,6 @@
 // The tuner's calculation: the pitch heard, as the nearest open string of standard tuning (A = 440) and how many cents
 // it is off; within ±5 cents it is in tune.
+import type { NoteName } from "@fretwork/shared";
 import { pitchOf } from "../detection/notes-heard";
 
 /** Standard tuning, low E (string 6) to high e (string 1), each at its equal-tempered pitch from A4 = 440 Hz. */
@@ -14,15 +15,17 @@ export const openStrings = [
 
 /** Within this many cents counts as in tune. */
 export const inTuneCents = 5;
+/** The most cents a reading tells either side of the open string; further off it holds there. */
+export const maxCents = 50;
 /** Unclear buffers in a row (about a quarter of a second) after which nothing is heard any more. */
 const unclearBuffers = 3;
 
 export interface TunerReading {
   /** The open string heard: 0 is the low E (string 6), 5 the high e (string 1). */
   string: number;
-  note: string;
+  note: NoteName;
   octave: number;
-  /** Whole cents off the open string: below 0 is flat, above 0 sharp. */
+  /** Whole cents off the open string, −50 to +50: below 0 is flat, above 0 sharp. */
   cents: number;
   hz: number;
   isInTune: boolean;
@@ -38,7 +41,7 @@ export function readingOf(hz: number): TunerReading {
   });
   const { note, octave, hz: openHz } = openStrings[string]!;
   // + 0 turns a rounded -0 into 0.
-  const cents = Math.round(centsBetween(hz, openHz)) + 0;
+  const cents = Math.max(-maxCents, Math.min(maxCents, Math.round(centsBetween(hz, openHz)))) + 0;
   return { string, note, octave, cents, hz, isInTune: Math.abs(cents) <= inTuneCents };
 }
 
