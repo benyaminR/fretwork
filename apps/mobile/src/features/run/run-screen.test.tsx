@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { Alert, type AlertButton } from "react-native";
+import { Alert, Keyboard, ScrollView, type AlertButton } from "react-native";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { fakeAudioEngine } from "../../../fake-audio-engine";
 import { chordMemory, chromaticWarmUp, fakeBackend } from "../../../fake-backend";
@@ -327,6 +327,29 @@ describe("RunScreen", () => {
     expect(screen.getByTestId("targets-hit")).toHaveTextContent("1/1Targets hit");
     expect(screen.getByTestId("summary-row-1")).toHaveTextContent("01Chord memory10 / 10 chords");
     expect(screen.getByRole("image", { name: "Target hit" })).toBeOnTheScreen();
+  });
+
+  it("keeps Save above the number pad, and closes the pad on a tap beside the count or a drag down", async () => {
+    const listeners: Record<string, () => void> = {};
+    jest.spyOn(Keyboard, "addListener").mockImplementation(((event: string, listener: () => void) => {
+      listeners[event] = listener;
+      return { remove: jest.fn() };
+    }) as typeof Keyboard.addListener);
+    const scrollToEnd = jest.spyOn(ScrollView.prototype as unknown as { scrollToEnd: () => void }, "scrollToEnd");
+    await startChordMemory();
+    await advance(124.2);
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await fireEvent(screen.getByLabelText("Count"), "focus");
+    await act(async () => listeners.keyboardDidShow?.());
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    await fireEvent.changeText(screen.getByLabelText("Count"), "7");
+    const step = screen.getByTestId("end-step");
+    expect(step).toHaveProp("automaticallyAdjustKeyboardInsets", true);
+    expect(step).toHaveProp("keyboardDismissMode", "interactive");
+    await fireEvent.press(screen.getByTestId("end-step-background"));
+    expect(dismiss).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+    expect(historyRequests()).toEqual([{ method: "POST", path: "/history", body: { exerciseId: chordMemory.id, programName: null, status: "finished", result: 7 } }]);
   });
 
   it("never counts below 0", async () => {

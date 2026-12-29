@@ -1,18 +1,21 @@
-// One exercise: the kind as the title, its name, the exercise drawn big, the grid of its settings, and Play at the
-// bottom, which runs it on its own.
+// One exercise: the kind as the title, its name, the exercise drawn big, the grid of its settings, its past results,
+// and Play at the bottom, which runs it on its own.
 import { exerciseKindNames, songs, type Exercise } from "@fretwork/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getExercise } from "../../api/client";
+import { getExercise, listHistory } from "../../api/client";
 import { colors, typography } from "../../theme";
 import { BigFace } from "../../components/exercise-face";
 import { exerciseFacts } from "./exercise-text";
 import { EmptyState, ErrorState, LoadingState } from "../../components/list-state";
+import { ResultMark } from "../../components/result-mark";
 import { RoundButton } from "../../components/round-button";
 import { TopBar } from "../../components/top-bar";
 import { useLoaded } from "./use-loaded";
+import { dayLabel, timeLabel } from "../../lib/played-at";
+import { programLabel, resultLabel } from "../../lib/result-text";
 import { WideButton } from "../../components/wide-button";
 
 export function ExerciseScreen() {
@@ -74,6 +77,32 @@ function Details({ exercise }: { exercise: Exercise }) {
           </View>
         ))}
       </View>
+      <PastResults exerciseId={exercise.id} />
     </ScrollView>
+  );
+}
+
+/** The exercise's own entries of the practice history, newest first; they can't be changed here either. */
+function PastResults({ exerciseId }: { exerciseId: number }) {
+  const { loaded, retry } = useLoaded(useCallback(() => listHistory(exerciseId), [exerciseId]));
+  const now = new Date();
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={typography.label}>Past results</Text>
+      {loaded.status === "loading" && <LoadingState />}
+      {loaded.status === "failed" && <ErrorState message={loaded.message} onRetry={retry} />}
+      {loaded.status === "loaded" && loaded.data.length === 0 && <Text style={{ color: colors.muted, fontSize: 15 }}>Nothing yet. Play it once and the result shows up here.</Text>}
+      {loaded.status === "loaded" &&
+        loaded.data.map((entry) => (
+          <View key={entry.id} testID={`past-result-${entry.id}`} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line }}>
+            <Text style={[typography.number(12), { color: colors.muted, width: 92 }]}>{`${dayLabel(entry.playedAt, now)}\n${timeLabel(entry.playedAt)}`}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, color: colors.muted, fontSize: 13, fontWeight: "600" }}>
+              {programLabel(entry)}
+            </Text>
+            <Text style={[typography.number(14), { color: entry.status === "finished" ? colors.text : colors.muted }]}>{resultLabel(entry)}</Text>
+            <ResultMark entry={entry} />
+          </View>
+        ))}
+    </View>
   );
 }

@@ -14,6 +14,28 @@ export const chromaticWarmUp: Of<"custom"> = { id: 6, kind: "custom", name: "Chr
 
 export const library = [gc, gd, aMinorPentatonic, wonderwall, chordMemory, chromaticWarmUp];
 
+/** The history tests' clock: Tue 29 Dec 2026, 15:35 on the phone's own clock. */
+export const historyNow = new Date(2026, 11, 29, 15, 35);
+
+/** A time of 2026 on the phone's own clock, as an entry's playedAt. */
+export const playedAt = (month: number, day: number, hours: number, minutes: number) => new Date(2026, month - 1, day, hours, minutes).toISOString();
+
+/** A saved entry: G ↔ C finished on its own with its target hit, unless `values` say otherwise. */
+export const historyEntryOf = (values: Partial<HistoryEntry> & Pick<HistoryEntry, "id" | "playedAt">): HistoryEntry => ({
+  exerciseId: gc.id,
+  exerciseName: gc.name,
+  kind: "chordChanges",
+  programName: null,
+  status: "finished",
+  result: 34,
+  target: 30,
+  unit: "changes",
+  hit: true,
+  bpm: 60,
+  speedPercent: null,
+  ...values,
+});
+
 export const morningWarmUp: Program = { id: 1, name: "Morning warm-up", exerciseIds: [chromaticWarmUp.id, gc.id, aMinorPentatonic.id, chordMemory.id] };
 export const sundayJam: Program = { id: 2, name: "Sunday jam", exerciseIds: [wonderwall.id, gd.id] };
 
@@ -26,13 +48,13 @@ export interface SentRequest {
 const answer = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
 const notFound = () => answer(404, { message: "That exercise isn't in your library." });
 
-/** Puts a fake backend in place of fetch, holding `exercises` and `programs`. */
-export function fakeBackend(exercises: Exercise[] = library, programs: Program[] = []) {
+/** Puts a fake backend in place of fetch, holding `exercises`, `programs` and the practice history `entries`. */
+export function fakeBackend(exercises: Exercise[] = library, programs: Program[] = [], entries: HistoryEntry[] = []) {
   const saved = exercises.map((exercise) => ({ ...exercise }));
   const savedPrograms = programs.map((program) => ({ ...program, exerciseIds: [...program.exerciseIds] }));
   let nextProgramId = Math.max(0, ...savedPrograms.map((program) => program.id)) + 1;
   const requests: SentRequest[] = [];
-  const history: HistoryEntry[] = [];
+  const history: HistoryEntry[] = entries.map((entry) => ({ ...entry }));
   let nextId = Math.max(0, ...saved.map((exercise) => exercise.id)) + 1;
   const fetch = jest.fn(async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
@@ -42,6 +64,12 @@ export function fakeBackend(exercises: Exercise[] = library, programs: Program[]
     if (path === "/auth/sign-in") return answer(200, { token: "token-1", email: "ana@example.com" });
     if (path === "/auth/sign-out") return answer(204);
     if (path === "/exercises" && method === "GET") return answer(200, saved);
+    const historyPath = /^\/history(?:\?exerciseId=(\d+))?$/.exec(path);
+    if (historyPath && method === "GET") {
+      const exerciseId = historyPath[1] === undefined ? undefined : Number(historyPath[1]);
+      const newestFirst = [...history].sort((a, b) => b.playedAt.localeCompare(a.playedAt) || b.id - a.id);
+      return answer(200, exerciseId === undefined ? newestFirst : newestFirst.filter((entry) => entry.exerciseId === exerciseId));
+    }
     if (path.startsWith("/programs")) return programAnswer(method, path, body);
     if (path === "/history" && method === "POST") {
       const parsed = historyEntryRequest.safeParse(body);
@@ -50,7 +78,7 @@ export function fakeBackend(exercises: Exercise[] = library, programs: Program[]
       const exercise = saved.find((each) => each.id === exerciseId);
       if (!exercise) return notFound();
       const entry: HistoryEntry = {
-        id: history.length + 1,
+        id: Math.max(0, ...history.map((each) => each.id)) + 1,
         playedAt: "2026-12-29T08:05:00.000Z",
         exerciseId,
         exerciseName: exercise.name,

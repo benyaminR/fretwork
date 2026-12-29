@@ -6,6 +6,7 @@ import {
   exercise,
   exerciseList,
   historyEntry,
+  historyList,
   program,
   programList,
   type ExerciseRequest,
@@ -75,6 +76,8 @@ export const deleteExercise = (id: number) => request(`/exercises/${id}`, { meth
 
 export const saveHistoryEntry = (body: HistoryEntryRequest) => request("/history", { method: "POST", body, answer: historyEntry });
 
+/** The practice history, newest first; only one exercise's entries when it is given. */
+export const listHistory = (exerciseId?: number) => request(exerciseId === undefined ? "/history" : `/history?exerciseId=${exerciseId}`, { answer: historyList });
 export const listPrograms = () => request("/programs", { answer: programList });
 
 export const getProgram = (id: number) => request(`/programs/${id}`, { answer: program });

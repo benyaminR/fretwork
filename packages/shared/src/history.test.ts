@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyEntry, historyEntryRequest } from "./history";
+import { historyEntry, historyEntryRequest, historyList, historyQuery } from "./history";
 
 const messagesOf = (body: unknown) => historyEntryRequest.safeParse(body).error?.issues.map((issue) => issue.message);
 
@@ -59,5 +59,21 @@ describe("historyEntry", () => {
     };
     expect(historyEntry.parse(entry)).toEqual(entry);
     expect(historyEntry.parse({ ...entry, exerciseId: null, result: "done", target: null, unit: null, hit: null })).toEqual({ ...entry, exerciseId: null, result: "done", target: null, unit: null, hit: null });
+    expect(historyList.parse([entry, { ...entry, id: 2 }])).toEqual([entry, { ...entry, id: 2 }]);
+    expect(historyList.safeParse([{ ...entry, status: "deleted" }]).success).toBe(false);
+  });
+});
+
+describe("historyQuery", () => {
+  it("takes no exercise, or one exercise's id as a number", () => {
+    expect(historyQuery.parse({})).toEqual({});
+    expect(historyQuery.parse({ exerciseId: "16" })).toEqual({ exerciseId: 16 });
+    expect(historyQuery.parse({ exerciseId: "0" })).toEqual({ exerciseId: 0 });
+  });
+
+  it("refuses an id that isn't a whole number", () => {
+    for (const exerciseId of ["one", "", "1.5", "-1", "2x", "x2"]) {
+      expect(historyQuery.safeParse({ exerciseId }).error?.issues.map((issue) => issue.message)).toEqual(["The exercise id is a whole number."]);
+    }
   });
 });

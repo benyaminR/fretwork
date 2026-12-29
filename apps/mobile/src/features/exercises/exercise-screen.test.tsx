@@ -1,6 +1,8 @@
 import * as SecureStore from "expo-secure-store";
-import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { chordMemory, fakeBackend, gc, wonderwall } from "../../../fake-backend";
+import type { HistoryEntry } from "@fretwork/shared";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
+import { chordMemory, fakeBackend, gc, historyEntryOf, historyNow, playedAt, wonderwall } from "../../../fake-backend";
+import { colors } from "../../theme";
 import { SessionLayout } from "../auth/session-layout";
 import { SignInScreen } from "../auth/sign-in-screen";
 import { EditExerciseScreen } from "./edit-exercise-screen";
@@ -113,5 +115,53 @@ describe("ExerciseScreen", () => {
     fakeBackend();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("header", { name: "A minor pentatonic" })).toBeOnTheScreen();
+  });
+
+  describe("past results", () => {
+    const today = historyEntryOf({ id: 7, playedAt: playedAt(12, 29, 8, 5), programName: "Morning warm-up" });
+    const saturday = historyEntryOf({ id: 4, playedAt: playedAt(12, 26, 7, 55), programName: "Chord drills", result: 29, hit: false });
+    const tuesday = historyEntryOf({ id: 2, playedAt: playedAt(12, 22, 19, 40), status: "stopped", result: null, hit: null });
+    const otherExercise = historyEntryOf({ id: 9, playedAt: playedAt(12, 29, 9, 0), exerciseId: chordMemory.id, exerciseName: "Chord memory", result: 7, target: 10, unit: "chords", hit: false });
+    const rowOf = (entry: HistoryEntry) => screen.getByTestId(`past-result-${entry.id}`);
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: historyNow });
+    });
+
+    it("lists the exercise's own results, newest first, with the day and time, program or On its own, result and mark", async () => {
+      const { requests } = fakeBackend(undefined, [], [tuesday, saturday, today, otherExercise]);
+      await renderApp("/exercise/1");
+      expect(await screen.findByText("Past results")).toBeOnTheScreen();
+      expect(await screen.findByTestId("past-result-7")).toBeOnTheScreen();
+      expect(requests).toContainEqual({ method: "GET", path: "/history?exerciseId=1", body: undefined });
+      expect(screen.getAllByTestId(/^past-result-/).map((row) => row.props.testID)).toEqual(["past-result-7", "past-result-4", "past-result-2"]);
+      expect(rowOf(today)).toHaveTextContent("Today\n08:05Morning warm-up34 / 30 changes");
+      expect(rowOf(saturday)).toHaveTextContent("Sat 26 Dec\n07:55Chord drills29 / 30 changes");
+      expect(rowOf(tuesday)).toHaveTextContent("Tue 22 Dec\n19:40On its ownStopped");
+      expect(within(rowOf(today)).getByRole("image", { name: "Target hit" })).toBeOnTheScreen();
+      expect(within(rowOf(saturday)).getByRole("image", { name: "Target missed" })).toBeOnTheScreen();
+      expect(within(rowOf(tuesday)).getByRole("image", { name: "Stopped" })).toBeOnTheScreen();
+      expect(within(rowOf(today)).getByText("Today\n08:05")).toHaveStyle({ fontFamily: "Menlo" });
+      expect(within(rowOf(tuesday)).getByText("Stopped")).toHaveStyle({ color: colors.muted });
+      expect(screen.queryByTestId("past-result-9")).toBeNull();
+    });
+
+    it("says nothing is there yet before the first result", async () => {
+      fakeBackend(undefined, [], [otherExercise]);
+      await renderApp("/exercise/1");
+      expect(await screen.findByText("Nothing yet. Play it once and the result shows up here.")).toBeOnTheScreen();
+      expect(screen.queryByTestId(/^past-result-/)).toBeNull();
+    });
+
+    it("says when the results can't load, and loads them again", async () => {
+      const { fetch } = fakeBackend(undefined, [], [today]);
+      const answer = fetch.getMockImplementation()!;
+      fetch.mockImplementation(async (url: string, init?: RequestInit) => (url.includes("/history") ? Promise.reject(new TypeError("Network request failed")) : answer(url, init)));
+      await renderApp("/exercise/1");
+      expect(await screen.findByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
+      fetch.mockImplementation(answer);
+      await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByTestId("past-result-7")).toBeOnTheScreen();
+    });
   });
 });

@@ -1,12 +1,12 @@
 // The summary at the end of a run on its own: what was saved, finished and targets hit, the exercise's row with its
 // result and a mark, and Done.
 import type { HistoryEntry } from "@fretwork/shared";
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
+import { ResultMark, resultColor } from "../../components/result-mark";
 import { WideButton } from "../../components/wide-button";
-import { resultLabel } from "./run-text";
+import { resultLabel } from "../../lib/result-text";
 
 export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -35,31 +35,14 @@ export function SummaryStep({ entry, onDone }: { entry: HistoryEntry; onDone: ()
           <Text numberOfLines={2} style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" }}>
             {entry.exerciseName}
           </Text>
-          <Text style={[typography.number(14), { color: !isFinished ? colors.muted : entry.hit === false ? colors.bad : colors.text }]}>{resultLabel(entry)}</Text>
-          <Mark entry={entry} />
+          <Text style={[typography.number(14), { color: resultColor(entry) }]}>{resultLabel(entry)}</Text>
+          <ResultMark entry={entry} />
         </View>
         <Text style={{ color: colors.muted, fontSize: 14 }}>Everything above is saved in History.</Text>
       </ScrollView>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, backgroundColor: colors.ground }}>
         <WideButton title="Done" onPress={onDone} />
       </View>
-    </View>
-  );
-}
-
-/** A result's mark: stopped or skipped, the target missed, or done and hit. */
-export function Mark({ entry }: { entry: Pick<HistoryEntry, "status" | "hit" | "result"> }) {
-  const [symbol, color, label]: [SymbolViewProps["name"], string, string] =
-    entry.status === "stopped"
-      ? ["stop.circle", colors.muted, "Stopped"]
-      : entry.status === "skipped"
-        ? ["forward.end", colors.muted, "Skipped"]
-        : entry.hit === false
-          ? ["xmark.circle.fill", colors.bad, "Target missed"]
-          : ["checkmark.circle.fill", colors.good, entry.hit ? "Target hit" : "Done"];
-  return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label}>
-      <SymbolView name={symbol} size={18} tintColor={color} />
     </View>
   );
 }

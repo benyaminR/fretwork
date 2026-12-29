@@ -45,3 +45,16 @@ export const historyEntry = z.object({
   speedPercent: z.int().nullable(),
 });
 export type HistoryEntry = z.infer<typeof historyEntry>;
+
+// The answer to GET /history: entries, newest first.
+export const historyList = z.array(historyEntry);
+
+// GET /history: the whole practice history, newest first, or only one exercise's entries.
+export const historyQuery = z.object({
+  exerciseId: z
+    .string()
+    .regex(/^\d+$/, { error: "The exercise id is a whole number." })
+    .transform(Number)
+    .optional(),
+});
+export type HistoryQuery = z.infer<typeof historyQuery>;
