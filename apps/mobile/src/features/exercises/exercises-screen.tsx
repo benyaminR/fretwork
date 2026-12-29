@@ -1,4 +1,4 @@
-// Home: the title and the round buttons of its header (History, Tuner and Account), a switch between EXERCISES and
+// Home: the title and the round buttons of its header (Tuner, History and Account), a switch between EXERCISES and
 // PROGRAMS, then the library grouped by kind in two-column tiles, each group with + NEW, or the programs.
 import { exerciseKindNames, exerciseKinds, type Exercise, type ExerciseKind } from "@fretwork/shared";
 import * as Haptics from "expo-haptics";
@@ -40,8 +40,8 @@ export function ExercisesScreen() {
           <Text accessibilityRole="header" style={[typography.heading(34), { flex: 1 }]}>
             {sideNames[side]}
           </Text>
-          <RoundButton symbol="clock" label="History" onPress={() => router.push("/history")} />
           <RoundButton symbol="tuningfork" label="Tuner" onPress={() => router.push("/tuner")} />
+          <RoundButton symbol="clock" label="History" onPress={() => router.push("/history")} />
           <RoundButton symbol="person" label="Account" onPress={showAccount} />
         </View>
         <SideSwitch side={side} onChoose={setSide} />

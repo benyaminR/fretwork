@@ -20,7 +20,7 @@ import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
 import { asksCount } from "./run-text";
 import { resultLabel } from "../../lib/result-text";
-import { ResultMark } from "../../components/result-mark";
+import { ResultMark, resultColor } from "../../components/result-mark";
 import { leave } from "../../lib/leave";
 
 type Outcome = Pick<HistoryEntryRequest, "status" | "result">;
@@ -246,7 +246,7 @@ function ProgramSummary({ name, exercises, entries, isStopped }: { name: string;
               <Text numberOfLines={2} style={{ flex: 1, color: colors.text, fontSize: 16, fontWeight: "800" }}>
                 {entry.exerciseName}
               </Text>
-              <Text style={[typography.number(14), { color: entry.status !== "finished" ? colors.muted : entry.hit === false ? colors.bad : colors.text }]}>{resultLabel(entry)}</Text>
+              <Text style={[typography.number(14), { color: resultColor(entry) }]}>{resultLabel(entry)}</Text>
               <ResultMark entry={entry} />
             </View>
           ))}
