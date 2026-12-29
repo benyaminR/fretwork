@@ -1,7 +1,7 @@
 // Running one exercise on its own: the count-in and the timer with the metronome, then the end step when it asks for
 // a count, and the summary of what was saved to the practice history. Done goes back to where the run started.
 import { runTiming, type Exercise, type HistoryEntry, type HistoryEntryRequest } from "@fretwork/shared";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { getExercise, saveHistoryEntry } from "../../api/client";
@@ -14,6 +14,7 @@ import { EndStep } from "./end-step";
 import { PlayingStep } from "./playing-step";
 import { asksCount } from "./run-text";
 import { SummaryStep } from "./summary-step";
+import { leave } from "../../lib/leave";
 
 type Outcome = Pick<HistoryEntryRequest, "status" | "result">;
 
@@ -23,9 +24,6 @@ type Step =
   | { name: "saving" }
   | { name: "saved"; entry: HistoryEntry }
   | { name: "saveFailed"; outcome: Outcome; message: string };
-
-/** Back to where the run started; home when it was opened by itself. */
-const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export function RunScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

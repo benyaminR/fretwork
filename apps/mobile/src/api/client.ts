@@ -6,8 +6,11 @@ import {
   exercise,
   exerciseList,
   historyEntry,
+  program,
+  programList,
   type ExerciseRequest,
   type HistoryEntryRequest,
+  type ProgramRequest,
   type SignInRequest,
   type SignUpRequest,
 } from "@fretwork/shared";
@@ -71,3 +74,13 @@ export const updateExercise = (id: number, body: ExerciseRequest) => request(`/e
 export const deleteExercise = (id: number) => request(`/exercises/${id}`, { method: "DELETE" });
 
 export const saveHistoryEntry = (body: HistoryEntryRequest) => request("/history", { method: "POST", body, answer: historyEntry });
+
+export const listPrograms = () => request("/programs", { answer: programList });
+
+export const getProgram = (id: number) => request(`/programs/${id}`, { answer: program });
+
+export const createProgram = (body: ProgramRequest) => request("/programs", { method: "POST", body, answer: program });
+
+export const updateProgram = (id: number, body: ProgramRequest) => request(`/programs/${id}`, { method: "PUT", body, answer: program });
+
+export const deleteProgram = (id: number) => request(`/programs/${id}`, { method: "DELETE" });
