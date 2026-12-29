@@ -24,9 +24,9 @@ import { createExercise, deleteExercise, getExercise, updateExercise } from "../
 import { ChordDiagram } from "../../components/chord-diagram";
 import { colors, mono } from "../../theme";
 import { autoName, draftOf, newDraft, requestOf, startingTarget, stepped, type ExerciseDraft } from "./exercise-draft";
-import { clock, newExerciseTitles } from "./exercise-text";
+import { clock } from "./exercise-text";
 import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
-import { ErrorState, LoadingState } from "./list-state";
+import { EmptyState, ErrorState, LoadingState } from "./list-state";
 import { TopBar } from "./top-bar";
 import { useLoaded } from "./use-loaded";
 import { WideButton } from "./wide-button";
@@ -44,7 +44,13 @@ function LoadedForm({ id }: { id: number }) {
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <TopBar title="Edit exercise" isClose onBack={() => router.back()} />
-      {loaded.status === "loading" ? <LoadingState /> : <ErrorState message={loaded.message} onRetry={retry} />}
+      {loaded.status === "loading" ? (
+        <LoadingState />
+      ) : loaded.isMissing ? (
+        <EmptyState title="Exercise not found" text="It may have been deleted." />
+      ) : (
+        <ErrorState message={loaded.message} onRetry={retry} />
+      )}
     </View>
   );
 }
@@ -95,7 +101,7 @@ function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <TopBar title={saved ? "Edit exercise" : newExerciseTitles[draft.kind]} isClose onBack={() => router.back()} />
+      <TopBar title={saved ? "Edit exercise" : `New ${exerciseKindNames[draft.kind].toLowerCase()}`} isClose onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
         {!saved && (
           <Segments

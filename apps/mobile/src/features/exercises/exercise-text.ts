@@ -37,7 +37,7 @@ export function hasOwnName(exercise: Exercise): boolean {
   return false;
 }
 
-/** The title of the editor for a new exercise of a kind, and of the buttons that open it. */
+/** The buttons that open the editor for a new exercise of a kind. */
 export const newExerciseTitles: Record<ExerciseKind, string> = {
   chordChanges: "New chord changes",
   scale: "New scale",

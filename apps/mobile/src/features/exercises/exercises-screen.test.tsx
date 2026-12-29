@@ -77,6 +77,12 @@ describe("ExercisesScreen", () => {
   describe("the library", () => {
     beforeEach(keepSession);
 
+    it("asks the backend for the library once when it opens", async () => {
+      await renderApp();
+      await screen.findByText("Chord changes · 2");
+      expect((globalThis.fetch as jest.Mock).mock.calls.filter(([url]) => url === "http://localhost:3000/exercises")).toHaveLength(1);
+    });
+
     it("shows one group per kind with its count and + NEW, also for a kind with no exercise", async () => {
       fakeBackend([gc, chordMemory, { ...gc, id: 9, name: "Am ↔ C", chordA: "Am" }]);
       await renderApp();
@@ -169,7 +175,7 @@ describe("ExercisesScreen", () => {
       await renderApp();
       await screen.findByText("Chord changes · 2");
       await fireEvent.press(screen.getByRole("button", { name: "New scale" }));
-      expect(await screen.findByRole("header", { name: "New scale" })).toBeOnTheScreen();
+      expect(await screen.findByRole("header", { name: "New scales" })).toBeOnTheScreen();
       expect(screen.getByRole("tab", { name: "Scales", selected: true })).toBeOnTheScreen();
     });
 

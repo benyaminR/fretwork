@@ -14,12 +14,15 @@ const renderApp = (initialUrl = "/") =>
 const press = async (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
 const switchOf = (name: string) => screen.getByRole("switch", { name });
 
+/** The title of the editor that each button for a new exercise opens. */
+const newTitles: Record<string, string> = { "New chord changes": "New chord changes", "New scale": "New scales", "New play-along": "New play-along", "New custom exercise": "New custom" };
+
 /** Opens the editor for a new exercise from the group's + NEW on Exercises. */
 const startNew = async (button: string) => {
   await renderApp();
   await screen.findByText("Chord changes · 2");
   await press(button);
-  await screen.findByRole("header", { name: button });
+  await screen.findByRole("header", { name: newTitles[button] });
 };
 
 describe("EditExerciseScreen", () => {
@@ -153,7 +156,7 @@ describe("EditExerciseScreen", () => {
       await startNew("New custom exercise");
       await press("Create exercise");
       expect(await screen.findByText("Give the exercise a name.")).toBeOnTheScreen();
-      expect(screen.getByRole("header", { name: "New custom exercise" })).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: "New custom" })).toBeOnTheScreen();
     });
 
     it("refuses the same chord twice", async () => {
@@ -167,7 +170,7 @@ describe("EditExerciseScreen", () => {
       await startNew("New chord changes");
       await fireEvent.changeText(screen.getByLabelText("Name"), "Warm-up");
       await fireEvent.press(screen.getByRole("tab", { name: "Custom" }));
-      expect(screen.getByRole("header", { name: "New custom exercise" })).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: "New custom" })).toBeOnTheScreen();
       expect(screen.getByLabelText("Name")).toHaveDisplayValue("Warm-up");
       expect(screen.getByLabelText("Note")).toBeOnTheScreen();
       expect(screen.queryByTestId("First chord")).toBeNull();
@@ -245,10 +248,23 @@ describe("EditExerciseScreen", () => {
       alert.mockRestore();
     });
 
-    it("says why when the exercise can't be loaded to edit", async () => {
+    it("says Exercise not found when the exercise to edit is gone", async () => {
       await renderApp("/edit-exercise?id=99");
-      expect(await screen.findByText("That exercise isn't in your library.")).toBeOnTheScreen();
-      expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
+      expect(await screen.findByText("Exercise not found")).toBeOnTheScreen();
+      expect(screen.getByText("It may have been deleted.")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    });
+
+    it("shows the message and Try again when the exercise to edit can't load", async () => {
+      globalThis.fetch = jest.fn(async () => {
+        throw new TypeError("Network request failed");
+      }) as jest.Mock;
+      await renderApp("/edit-exercise?id=1");
+      expect(await screen.findByText("Couldn't load")).toBeOnTheScreen();
+      expect(screen.getByText("Can't reach Fretwork. Is the server running?")).toBeOnTheScreen();
+      fakeBackend();
+      await press("Try again");
+      expect(await screen.findByLabelText("Name")).toHaveDisplayValue("G ↔ C");
     });
   });
 });

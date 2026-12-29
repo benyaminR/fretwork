@@ -78,7 +78,7 @@ describe("ExerciseScreen", () => {
     fakeBackend([{ ...chordMemory, name, note: "" }]);
     await renderApp("/exercise/5");
     expect(await screen.findByRole("header", { name })).toHaveProp("numberOfLines", 3);
-    expect(screen.getByText("No note for this exercise.")).toBeOnTheScreen();
+    expect(screen.getByText("No note for this drill.")).toBeOnTheScreen();
   });
 
   it("goes back to Exercises", async () => {
