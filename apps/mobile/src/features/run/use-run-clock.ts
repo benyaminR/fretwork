@@ -103,10 +103,14 @@ export function useRunClock({ bpm, durationSeconds, metronomeOn, onTimeUp, track
     if (asset === undefined || isPaused) return;
     let playing: PlayingTrack | undefined;
     let isOver = false;
-    void engine.startTrack(asset, { at: stretch.startsAt + (countInBeats * 60) / bpm, rate, from: stretch.playedBefore * rate }).then((started) => {
-      if (isOver) started.stop();
-      else playing = started;
-    });
+    // A track that cannot be played leaves the run going on with the click and the chords.
+    engine.startTrack(asset, { at: stretch.startsAt + (countInBeats * 60) / bpm, rate, from: stretch.playedBefore * rate }).then(
+      (started) => {
+        if (isOver) started.stop();
+        else playing = started;
+      },
+      () => undefined,
+    );
     return () => {
       isOver = true;
       playing?.stop();

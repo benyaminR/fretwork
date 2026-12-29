@@ -162,6 +162,9 @@ describe("play-along speed", () => {
 /** tools/songs/entries/<id>.song.json, found from wherever the tests run (Stryker copies the package elsewhere). */
 function renderedEntry(id: string): unknown {
   let directory = dirname(fileURLToPath(import.meta.url));
-  while (!existsSync(join(directory, "tools/songs/entries"))) directory = dirname(directory);
+  while (!existsSync(join(directory, "tools/songs/entries"))) {
+    if (dirname(directory) === directory) throw new Error("tools/songs/entries is in no folder above the tests");
+    directory = dirname(directory);
+  }
   return JSON.parse(readFileSync(join(directory, "tools/songs/entries", `${id}.song.json`), "utf8"));
 }

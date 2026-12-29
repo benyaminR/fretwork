@@ -46,6 +46,6 @@ export const songSecondsAt = (speedPercent: number, elapsed: number) => (elapsed
 export function resumePoint(song: SongTiming, speedPercent: number, elapsed: number): number {
   const songSeconds = songSecondsAt(speedPercent, elapsed);
   if (songSeconds < song.firstBeatSeconds) return 0;
-  const barStart = song.firstBeatSeconds + Math.floor((songSeconds - song.firstBeatSeconds) / barSeconds(song)) * barSeconds(song);
+  const barStart = song.firstBeatSeconds + barAt(song, songSeconds) * barSeconds(song);
   return (barStart * 100) / speedPercent;
 }

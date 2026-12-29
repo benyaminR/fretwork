@@ -14,8 +14,20 @@ export function deviceAudioEngine(): AudioEngine {
   const context = new AudioContext();
   void context.resume();
   let recorder: AudioRecorder | undefined;
-  /** Each track decoded once, so that resume and restart start on time. */
-  const decoded = new Map<number, Promise<AudioBuffer>>();
+  /** The last track decoded, kept so that resume and restart start on time; only one, as a song takes some 80 MB. */
+  let decoded: { track: number; buffer: Promise<AudioBuffer> } | undefined;
+  const decode = (track: number) => {
+    if (decoded?.track !== track) {
+      const buffer = context.decodeAudioData(track);
+      const entry = { track, buffer };
+      decoded = entry;
+      // A track that failed to decode is decoded again the next time.
+      buffer.catch(() => {
+        if (decoded === entry) decoded = undefined;
+      });
+    }
+    return decoded.buffer;
+  };
   return {
     now: () => context.currentTime,
 
@@ -33,13 +45,15 @@ export function deviceAudioEngine(): AudioEngine {
     },
 
     async startTrack(track, { at, rate, from }) {
-      if (!decoded.has(track)) decoded.set(track, context.decodeAudioData(track));
-      const buffer = await decoded.get(track)!;
+      const buffer = await decode(track);
       const source = context.createBufferSource({ pitchCorrection: true });
       source.buffer = buffer;
       source.playbackRate.value = rate;
       source.connect(context.destination);
-      source.start(at - source.getLatency(), from);
+      // Decoded after its time (the first play of a song, on a slow device), it starts now from where it should be by now.
+      const startsAt = at - source.getLatency();
+      const lateBy = Math.max(0, context.currentTime - startsAt);
+      source.start(startsAt + lateBy, from + lateBy * rate);
       return { stop: () => source.stop() };
     },
 

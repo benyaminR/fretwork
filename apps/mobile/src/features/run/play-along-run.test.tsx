@@ -138,4 +138,13 @@ describe("a play-along run", () => {
     expect(screen.getByTestId("summary-row-1")).toHaveTextContent("01WonderwallDone");
     expect(engine.tracks.every((track) => track.isStopped)).toBe(true);
   });
+
+  it("goes on with the click and the chords when the track cannot be played, and still saves done", async () => {
+    engine.breakTracks();
+    await startWonderwall(80);
+    await advance(73);
+    expect(screen.getByText("Bar 20 / 82")).toBeOnTheScreen();
+    await advance(3.548 + 293.8 + 0.4 - 73);
+    expect(backend.history[0]).toMatchObject({ result: "done", speedPercent: 80 });
+  });
 });
