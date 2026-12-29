@@ -1,6 +1,6 @@
 // The one client of the backend: it sends the kept session's token and turns every refusal into an ApiError with
 // the words to show.
-import { authResponse, errorResponse, type SignInRequest, type SignUpRequest } from "@fretwork/shared";
+import { authResponse, errorResponse, exercise, exerciseList, type ExerciseRequest, type SignInRequest, type SignUpRequest } from "@fretwork/shared";
 import { readApiUrl } from "./api-url";
 import { readSession } from "./session-store";
 
@@ -49,3 +49,13 @@ export const signIn = (body: SignInRequest) => request("/auth/sign-in", { method
 export const signUp = (body: SignUpRequest) => request("/auth/sign-up", { method: "POST", body, answer: authResponse });
 
 export const signOut = () => request("/auth/sign-out", { method: "POST" });
+
+export const listExercises = () => request("/exercises", { answer: exerciseList });
+
+export const getExercise = (id: number) => request(`/exercises/${id}`, { answer: exercise });
+
+export const createExercise = (body: ExerciseRequest) => request("/exercises", { method: "POST", body, answer: exercise });
+
+export const updateExercise = (id: number, body: ExerciseRequest) => request(`/exercises/${id}`, { method: "PUT", body, answer: exercise });
+
+export const deleteExercise = (id: number) => request(`/exercises/${id}`, { method: "DELETE" });

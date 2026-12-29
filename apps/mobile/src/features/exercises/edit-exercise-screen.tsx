@@ -1,0 +1,272 @@
+// Edit exercise, or a new one: the kind (when new), the name, the settings of its kind, duration and tempo, the
+// switches and the target. Save goes back; Delete exercise asks first, then goes back to Exercises.
+import {
+  chordNames,
+  exerciseKindNames,
+  exerciseKinds,
+  noteNames,
+  playAlongBpm,
+  playAlongSeconds,
+  scaleTypeShapes,
+  scaleTypes,
+  songIds,
+  songs,
+  type Exercise,
+  type ExerciseKind,
+} from "@fretwork/shared";
+import * as Haptics from "expo-haptics";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { createExercise, deleteExercise, getExercise, updateExercise } from "../../api/client";
+import { ChordDiagram } from "../../components/chord-diagram";
+import { colors, mono } from "../../theme";
+import { autoName, draftOf, limits, newDraft, requestOf, stepped, type ExerciseDraft } from "./exercise-draft";
+import { clock, newExerciseTitles } from "./exercise-text";
+import { Chip, Choice, Field, inputStyle, Segments, Stepper, Toggle } from "./form-parts";
+import { ErrorState, LoadingState } from "./list-state";
+import { TopBar } from "./top-bar";
+import { useLoaded } from "./use-loaded";
+import { WideButton } from "./wide-button";
+
+const isKind = (kind: string | undefined): kind is ExerciseKind => exerciseKinds.includes(kind as ExerciseKind);
+
+export function EditExerciseScreen() {
+  const params = useLocalSearchParams<{ id?: string; kind?: string }>();
+  return isKind(params.kind) ? <ExerciseForm initial={params.kind} /> : <LoadedForm id={Number(params.id)} />;
+}
+
+function LoadedForm({ id }: { id: number }) {
+  const { loaded, retry } = useLoaded(useCallback(() => getExercise(id), [id]));
+  if (loaded.status === "loaded") return <ExerciseForm initial={loaded.data} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <TopBar title="Edit exercise" isClose onBack={() => router.back()} />
+      {loaded.status === "loading" ? <LoadingState /> : <ErrorState message={loaded.message} onRetry={retry} />}
+    </View>
+  );
+}
+
+/** `initial` is the exercise to edit, or the kind of a new one. */
+function ExerciseForm({ initial }: { initial: Exercise | ExerciseKind }) {
+  const insets = useSafeAreaInsets();
+  const saved = typeof initial === "string" ? undefined : initial;
+  const [draft, setDraft] = useState<ExerciseDraft>(() => (typeof initial === "string" ? newDraft(initial) : draftOf(initial)));
+  const [error, setError] = useState<string>();
+  const [isBusy, setIsBusy] = useState(false);
+  const change = (patch: Partial<ExerciseDraft>) => setDraft((current) => ({ ...current, ...patch }));
+  const hasTarget = draft.kind === "chordChanges" || draft.kind === "custom";
+
+  const run = async (action: () => Promise<void>) => {
+    setError(undefined);
+    setIsBusy(true);
+    try {
+      await action();
+    } catch (problem) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setError((problem as Error).message);
+      setIsBusy(false);
+    }
+  };
+
+  const save = () =>
+    run(async () => {
+      const body = requestOf(draft);
+      await (saved ? updateExercise(saved.id, body) : createExercise(body));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.back();
+    });
+
+  const askToDelete = (exercise: Exercise) =>
+    Alert.alert(`Delete “${exercise.name}”?`, "Its past results stay in your history.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () =>
+          run(async () => {
+            await deleteExercise(exercise.id);
+            router.dismissTo("/");
+          }),
+      },
+    ]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <TopBar title={saved ? "Edit exercise" : newExerciseTitles[draft.kind]} isClose onBack={() => router.back()} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 22, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        {!saved && (
+          <Segments
+            options={exerciseKinds.map((kind) => ({ key: kind, label: exerciseKindNames[kind] }))}
+            chosen={draft.kind}
+            onChoose={(kind) => setDraft({ ...newDraft(kind), name: draft.name })}
+          />
+        )}
+        <Field label="Name">
+          <TextInput
+            accessibilityLabel="Name"
+            value={draft.name}
+            onChangeText={(name) => change({ name })}
+            placeholder={autoName(draft) || "Spider walk"}
+            placeholderTextColor={colors.muted}
+            style={inputStyle}
+          />
+        </Field>
+        <KindSettings draft={draft} change={change} />
+        {draft.kind !== "playAlong" && (
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Field label="Duration" grow>
+              <Stepper
+                name="Duration"
+                value={clock(draft.durationSeconds)}
+                less="Shorter"
+                more="Longer"
+                onLess={() => change({ durationSeconds: stepped(draft.durationSeconds, -1, limits.durationSeconds) })}
+                onMore={() => change({ durationSeconds: stepped(draft.durationSeconds, 1, limits.durationSeconds) })}
+              />
+            </Field>
+            <Field label="Tempo" grow>
+              <Stepper
+                name="Tempo"
+                value={String(draft.bpm)}
+                unit="BPM"
+                less="Slower"
+                more="Faster"
+                onLess={() => change({ bpm: stepped(draft.bpm, -1, limits.bpm) })}
+                onMore={() => change({ bpm: stepped(draft.bpm, 1, limits.bpm) })}
+              />
+            </Field>
+          </View>
+        )}
+        <View style={styles.group}>
+          <Toggle label="Metronome on at start" isOn={draft.metronomeOn} onChange={(metronomeOn) => change({ metronomeOn })} />
+          {draft.kind === "chordChanges" && <Toggle label="Count changes with the mic" isOn={draft.detectionOn} onChange={(detectionOn) => change({ detectionOn })} />}
+          {draft.kind === "scale" && <Toggle label="Check notes with the mic" isOn={draft.detectionOn} onChange={(detectionOn) => change({ detectionOn })} />}
+          {hasTarget && <Toggle label="Target" isOn={draft.target !== null} onChange={(isOn) => change({ target: isOn ? (draft.kind === "chordChanges" ? 30 : 10) : null })} />}
+        </View>
+        {hasTarget && draft.target !== null && (
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <Field label="At least" grow>
+              <TextInput
+                accessibilityLabel="At least"
+                value={draft.target ? String(draft.target) : ""}
+                onChangeText={(text) => change({ target: Number(text.replace(/\D/g, "")) || 0 })}
+                keyboardType="number-pad"
+                style={[inputStyle, { fontFamily: mono }]}
+              />
+            </Field>
+            <Field label="Unit" grow>
+              {draft.kind === "chordChanges" ? (
+                <Text accessibilityLabel="Unit" style={[inputStyle, { color: colors.muted }]}>
+                  changes
+                </Text>
+              ) : (
+                <TextInput accessibilityLabel="Unit" value={draft.unit} onChangeText={(unit) => change({ unit })} placeholder="reps" placeholderTextColor={colors.muted} style={inputStyle} />
+              )}
+            </Field>
+          </View>
+        )}
+        {error && <Text style={{ color: colors.bad, fontSize: 15, fontWeight: "600" }}>{error}</Text>}
+        <WideButton title={saved ? "Save" : "Create exercise"} isBusy={isBusy} onPress={save} />
+        {saved && <WideButton title="Delete exercise" tone="bad" onPress={() => askToDelete(saved)} />}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The settings only one kind has: its chords, its scale, its song and speed, or its note. */
+function KindSettings({ draft, change }: { draft: ExerciseDraft; change: (patch: Partial<ExerciseDraft>) => void }) {
+  switch (draft.kind) {
+    case "chordChanges":
+      return (
+        <>
+          {(["chordA", "chordB"] as const).map((field) => (
+            <Field key={field} label={field === "chordA" ? "First chord" : "Second chord"}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20 }}>
+                {chordNames.map((chord) => (
+                  <Chip key={chord} label={chord} isOn={draft[field] === chord} onPress={() => change({ [field]: chord })} />
+                ))}
+              </ScrollView>
+            </Field>
+          ))}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 }}>
+            <ChordDiagram name={draft.chordA} width={88} />
+            <Text style={{ color: colors.muted, fontSize: 22 }}>↔</Text>
+            <ChordDiagram name={draft.chordB} width={88} />
+          </View>
+        </>
+      );
+    case "scale":
+      return (
+        <>
+          <Field label="Root">
+            {[noteNames.slice(0, 6), noteNames.slice(6)].map((row) => (
+              <View key={row[0]} style={{ flexDirection: "row", gap: 8 }}>
+                {row.map((note) => (
+                  <Chip key={note} label={note} isOn={draft.root === note} onPress={() => change({ root: note })} grow />
+                ))}
+              </View>
+            ))}
+          </Field>
+          <Field label="Scale">
+            {scaleTypes.map((scaleType) => (
+              <Choice key={scaleType} title={scaleTypeShapes[scaleType].name} isOn={draft.scaleType === scaleType} onPress={() => change({ scaleType })} />
+            ))}
+          </Field>
+        </>
+      );
+    case "playAlong": {
+      const song = songs[draft.songId];
+      return (
+        <>
+          <Field label="Song">
+            {songIds.map((songId) => {
+              const option = songs[songId];
+              return (
+                <Choice
+                  key={songId}
+                  title={option.title}
+                  detail={`${option.artist} · ${option.bpm} BPM · ${clock(option.lengthSeconds)}${option.capo ? ` · capo ${option.capo}` : ""}`}
+                  isOn={draft.songId === songId}
+                  onPress={() => change({ songId })}
+                />
+              );
+            })}
+          </Field>
+          <Field label="Speed">
+            <Stepper
+              name="Speed"
+              value={`${draft.speedPercent}%`}
+              less="Slower"
+              more="Faster"
+              onLess={() => change({ speedPercent: stepped(draft.speedPercent, -1, limits.speedPercent) })}
+              onMore={() => change({ speedPercent: stepped(draft.speedPercent, 1, limits.speedPercent) })}
+            />
+            <Text style={{ color: colors.muted, fontSize: 13 }}>
+              Click at {playAlongBpm(song, draft.speedPercent)} BPM · {clock(playAlongSeconds(song, draft.speedPercent))} · pitch stays the same
+            </Text>
+          </Field>
+        </>
+      );
+    }
+    case "custom":
+      return (
+        <Field label="Note">
+          <TextInput
+            accessibilityLabel="Note"
+            value={draft.note}
+            onChangeText={(note) => change({ note })}
+            placeholder="What to do, in a sentence or two"
+            placeholderTextColor={colors.muted}
+            multiline
+            style={[inputStyle, { minHeight: 96, textAlignVertical: "top" }]}
+          />
+        </Field>
+      );
+  }
+}
+
+const styles = StyleSheet.create({
+  group: { backgroundColor: colors.card, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 4 },
+});

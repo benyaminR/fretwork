@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Database } from "./database/database";
 import { authRoutes } from "./features/auth/auth.routes";
+import { exercisesRoutes } from "./features/exercises/exercises.routes";
 import { healthRoutes } from "./features/health/health.routes";
 
 declare module "fastify" {
@@ -19,5 +20,6 @@ export function buildApp({ database, logger }: AppOptions): FastifyInstance {
   app.decorate("database", database);
   app.register(healthRoutes);
   app.register(authRoutes);
+  app.register(exercisesRoutes);
   return app;
 }

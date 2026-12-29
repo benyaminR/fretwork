@@ -23,6 +23,8 @@ function SessionStack() {
       {/* Every new screen goes in this group, so that it needs a session. */}
       <Stack.Protected guard={isSignedIn} redirectTo="sign-in">
         <Stack.Screen name="index" />
+        <Stack.Screen name="exercise/[id]" />
+        <Stack.Screen name="edit-exercise" options={{ presentation: "fullScreenModal" }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="index">
         <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

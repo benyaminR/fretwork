@@ -1,9 +1,21 @@
-// Home: the Exercises title and the round buttons of its header. The library fills the rest.
-import { Alert, Text, View } from "react-native";
+// Home: the Exercises title and the round buttons of its header, then the library grouped by kind in two-column
+// tiles, each group with + NEW.
+import { exerciseKindNames, exerciseKinds, type Exercise, type ExerciseKind } from "@fretwork/shared";
+import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { Alert, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RoundButton } from "./round-button";
+import { listExercises } from "../../api/client";
 import { colors, typography } from "../../theme";
 import { useSession } from "../auth/session";
+import { ExerciseTile } from "./exercise-tile";
+import { newExerciseTitles } from "./exercise-text";
+import { EmptyState, ErrorState, LoadingState } from "./list-state";
+import { RoundButton } from "./round-button";
+import { useLoaded } from "./use-loaded";
+import { WideButton } from "./wide-button";
+
+const openNew = (kind: ExerciseKind) => router.push({ pathname: "/edit-exercise", params: { kind } });
 
 export function ExercisesScreen() {
   const insets = useSafeAreaInsets();
@@ -21,6 +33,64 @@ export function ExercisesScreen() {
         </Text>
         <RoundButton symbol="person" label="Account" onPress={showAccount} />
       </View>
+      <Library />
+    </View>
+  );
+}
+
+function Library() {
+  const { loaded, retry } = useLoaded(listExercises);
+  if (loaded.status === "loading") return <LoadingState />;
+  if (loaded.status === "failed") return <ErrorState message={loaded.message} onRetry={retry} />;
+  if (loaded.data.length === 0)
+    return (
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
+        <EmptyState title="Nothing to play yet" text="Make your first exercise: pick what kind it is." />
+        <View style={{ paddingHorizontal: 20, gap: 10 }}>
+          {exerciseKinds.map((kind) => (
+            <WideButton key={kind} title={newExerciseTitles[kind]} tone="raised" symbol="plus" onPress={() => openNew(kind)} />
+          ))}
+        </View>
+      </ScrollView>
+    );
+  return (
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 140, gap: 22 }}>
+      {exerciseKinds.map((kind) => (
+        <KindGroup key={kind} kind={kind} exercises={loaded.data.filter((exercise) => exercise.kind === kind)} />
+      ))}
+    </ScrollView>
+  );
+}
+
+function KindGroup({ kind, exercises }: { kind: ExerciseKind; exercises: Exercise[] }) {
+  const { width } = useWindowDimensions();
+  const tileWidth = (width - 40 - 12) / 2;
+  const rows: Exercise[][] = [];
+  for (let index = 0; index < exercises.length; index += 2) rows.push(exercises.slice(index, index + 2));
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Text style={[typography.label, { flex: 1 }]}>
+          {exerciseKindNames[kind]} · {exercises.length}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={newExerciseTitles[kind]}
+          hitSlop={10}
+          onPress={() => openNew(kind)}
+          style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
+        >
+          <SymbolView name="plus" size={14} tintColor={colors.accent} weight="bold" />
+          <Text style={[typography.label, { color: colors.accent }]}>New</Text>
+        </Pressable>
+      </View>
+      {rows.map((row) => (
+        <View key={row[0]!.id} testID="tile-row" style={{ flexDirection: "row", gap: 12 }}>
+          {row.map((exercise) => (
+            <ExerciseTile key={exercise.id} exercise={exercise} width={tileWidth} />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
