@@ -51,6 +51,20 @@ describe("a chord-change run", () => {
     expect(screen.queryByText("Hearing")).not.toBeOnTheScreen();
   });
 
+  it("holds the count-in and the timer while the mic's question is open", async () => {
+    engine = fakeAudioEngine({ isMicAnswered: false });
+    await start("G ↔ C");
+    await advance(10);
+    expect(screen.getByTestId("time-left")).toHaveTextContent("1:00");
+    expect(screen.queryByTestId("count-in-number")).not.toBeOnTheScreen();
+    expect(engine.heardClicks()).toEqual([]);
+    await act(async () => engine.answerMic(true));
+    await advance(0.5);
+    expect(screen.getByTestId("count-in-number")).toHaveTextContent("1");
+    await advance(4);
+    expect(engine.isListening()).toBe(true);
+  });
+
   it("counts the changes live and outlines the chord it hears, labelled HEARING", async () => {
     await start("G ↔ C");
     await advance(4.2);

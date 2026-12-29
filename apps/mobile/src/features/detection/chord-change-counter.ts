@@ -6,12 +6,12 @@ import { chordShapes, type ChordName } from "@fretwork/shared";
 import { magnitudes } from "./fft";
 
 const fftSize = 16384;
-/** How often it looks, in samples: about 43 ms at 48 kHz. */
+/** How often it analyses, in samples: about 43 ms at 48 kHz. */
 const hop = 2048;
 /** Below this loudness (RMS of the last hop) it hears silence. */
 const silence = 0.01;
 /** How many analyses in a row a chord must win before it is the one heard. */
-const holdFrames = 3;
+const holdAnalyses = 3;
 /** A chord matching less than this, or within this margin of the other, is neither. */
 const leastSimilarity = 0.6;
 const leastMargin = 0.03;
@@ -74,31 +74,31 @@ export function chordChangeCounter(chords: readonly [ChordName, ChordName]) {
   const templates = chords.map(chordTemplate);
   const ring = new Float32Array(fftSize);
   let written = 0;
-  let sinceLook = 0;
-  let stable: ChordName | null = null;
+  let sinceAnalysis = 0;
+  let heardChord: ChordName | null = null;
   let candidate: ChordName | null = null;
-  let candidateFrames = 0;
+  let candidateWins = 0;
   let isQuiet = true;
   let changes = 0;
 
-  const look = (sampleRate: number) => {
+  const analyse = (sampleRate: number) => {
     let energy = 0;
     for (let index = written - hop; index < written; index++) energy += ring[index % fftSize]! ** 2;
     isQuiet = Math.sqrt(energy / hop) < silence;
     if (isQuiet) {
       candidate = null;
-      candidateFrames = 0;
+      candidateWins = 0;
       return;
     }
     const chroma = chromaOf(magnitudes(ring, written % fftSize, Math.floor(highestHz / (sampleRate / fftSize)) + 2), sampleRate);
     const [scoreA, scoreB] = templates.map((template) => cosine(template, chroma)) as [number, number];
     if (Math.max(scoreA, scoreB) < leastSimilarity || Math.abs(scoreA - scoreB) < leastMargin) return;
     const winner = scoreA > scoreB ? chords[0] : chords[1];
-    candidateFrames = winner === candidate ? candidateFrames + 1 : 1;
+    candidateWins = winner === candidate ? candidateWins + 1 : 1;
     candidate = winner;
-    if (candidateFrames < holdFrames || winner === stable) return;
-    if (stable !== null) changes++;
-    stable = winner;
+    if (candidateWins < holdAnalyses || winner === heardChord) return;
+    if (heardChord !== null) changes++;
+    heardChord = winner;
   };
 
   return {
@@ -107,13 +107,13 @@ export function chordChangeCounter(chords: readonly [ChordName, ChordName]) {
       for (const sample of samples) {
         ring[written % fftSize] = sample;
         written++;
-        sinceLook++;
-        if (sinceLook === hop) {
-          sinceLook = 0;
-          if (written >= fftSize) look(sampleRate);
+        sinceAnalysis++;
+        if (sinceAnalysis === hop) {
+          sinceAnalysis = 0;
+          if (written >= fftSize) analyse(sampleRate);
         }
       }
-      return { heard: isQuiet ? null : stable, changes };
+      return { heard: isQuiet ? null : heardChord, changes };
     },
   };
 }

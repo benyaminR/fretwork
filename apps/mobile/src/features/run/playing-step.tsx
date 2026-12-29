@@ -1,8 +1,8 @@
 // The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo,
-// and "Mic off" when a scale's or a chord change's detection has no mic; the exercise in the middle (faded under the
+// and "Mic off" when a scale's or a chord-change exercise's detection has no mic; the exercise in the middle (faded under the
 // count-in's giant number), a chord-change exercise with the changes the mic counts; the floating bar with Restart,
 // Pause and the click; and the dim paused layer.
-import { songs, type Exercise } from "@fretwork/shared";
+import { songs, type ChordName, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
@@ -12,7 +12,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, typography } from "../../theme";
 import { BigFace } from "../../components/exercise-face";
 import { ChordDiagram } from "../../components/chord-diagram";
-import { useChordChanges } from "../detection/use-chord-changes";
 import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
@@ -20,6 +19,7 @@ import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./pl
 import { PlayAlongMiddle } from "./play-along-middle";
 import { ScaleMiddle } from "./scale-middle";
 import { songTracks } from "./song-tracks";
+import { useChordChanges } from "./use-chord-changes";
 import { useMic, useNotesHeard } from "./use-notes-heard";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
@@ -39,24 +39,23 @@ export function PlayingStep({
 }) {
   const insets = useSafeAreaInsets();
   const checksNotes = exercise.kind === "scale" && exercise.detectionOn;
-  const mic = useMic(checksNotes);
+  const countsChanges = exercise.kind === "chordChanges" && exercise.detectionOn;
+  const mic = useMic(checksNotes || countsChanges);
   // The count-in and the timer wait while the mic's question is open.
   const isWaitingForMic = mic === "unknown";
   const run = useRunClock({
     bpm,
     durationSeconds,
     metronomeOn: exercise.metronomeOn,
-    onTimeUp: () => onTimeUp(chordChanges.mic === "on" ? chordChanges.changes : null),
+    onTimeUp: () => onTimeUp(chordChanges.heardChanges),
     isHeld: isWaitingForMic,
     ...(exercise.kind === "playAlong" && playAlongClock(exercise)),
   });
   const { shown, isPaused } = run;
-  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, !isPaused && !shown.isCountIn);
-  const chordChanges = useChordChanges({
-    chords: exercise.kind === "chordChanges" && exercise.detectionOn ? [exercise.chordA, exercise.chordB] : null,
-    isListening: !isPaused && !shown.isCountIn,
-  });
-  const heardChanges = chordChanges.mic === "on" ? chordChanges.changes : null;
+  const isListening = !isPaused && !shown.isCountIn;
+  const notesHeard = useNotesHeard(checksNotes ? exercise : null, mic, isListening);
+  const chordChanges = useChordChanges(countsChanges ? [exercise.chordA, exercise.chordB] : null, mic, isListening);
+  const { heardChanges } = chordChanges;
   const restart = () => {
     run.restart();
     notesHeard.forget();
@@ -87,16 +86,12 @@ export function PlayingStep({
           <BeatTicks beat={shown.beat} isLive={!isPaused} isClickOn={run.isClickOn || shown.isCountIn} />
           <Text style={[typography.number(13), { color: colors.muted }]}>{bpm} BPM</Text>
         </View>
-        {chordChanges.mic === "refused" && (
+        {mic === "refused" && (
           <View style={styles.notice}>
             <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
-            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · type the count at the end</Text>
-          </View>
-        )}
-        {notesHeard.isMicRefused && (
-          <View style={styles.notice}>
-            <SymbolView name="mic.slash" size={13} tintColor={colors.muted} />
-            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>Mic off · no note check</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>
+              {checksNotes ? "Mic off · no note check" : "Mic off · type the count at the end"}
+            </Text>
           </View>
         )}
       </View>
@@ -216,7 +211,7 @@ function ChordChangesMiddle({
   isCountIn,
 }: {
   exercise: Extract<Exercise, { kind: "chordChanges" }>;
-  heard: string | null;
+  heard: ChordName | null;
   heardChanges: number | null;
   isCountIn: boolean;
 }) {
