@@ -52,6 +52,12 @@ describe("auth routes", () => {
       expect(answers.find((response) => response.statusCode === 409)!.json()).toEqual({ message: "That email already has an account." });
     });
 
+    it("makes no account when its ready-made exercises can't be added, so the email can sign up again", async () => {
+      database.$client.exec("DROP TABLE exercises");
+      expect((await signUp("ana@example.com", "fretwork123")).statusCode).toBe(500);
+      expect((await signIn("ana@example.com", "fretwork123")).statusCode).toBe(401);
+    });
+
     it("refuses a password under 8 characters", async () => {
       const response = await signUp("ana@example.com", "1234567");
       expect(response.statusCode).toBe(400);

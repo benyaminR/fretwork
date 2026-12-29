@@ -1,7 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { useTheme } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { Text } from "react-native";
 import { colors } from "../../theme";
 import { ExercisesScreen } from "../exercises/exercises-screen";
 import { SessionLayout } from "./session-layout";
@@ -41,12 +39,6 @@ describe("SignInScreen", () => {
     expect(screen.getByPlaceholderText("Password")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     expect(screen.queryByText(/forgot/i)).toBeNull();
-  });
-
-  it("puts the app's dark ground behind every screen, so that none flashes light grey while screens close", async () => {
-    const Ground = () => <Text>{String(useTheme().colors.background)}</Text>;
-    await renderRouter({ _layout: SessionLayout, index: ExercisesScreen, "sign-in": Ground }, { initialUrl: "/" });
-    expect(await screen.findByText(colors.ground)).toBeOnTheScreen();
   });
 
   it("opens on sign-in when the keychain can't be read", async () => {

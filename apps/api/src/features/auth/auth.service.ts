@@ -45,8 +45,12 @@ export function authService(database: Database) {
       const passwordHash = (await hashOf(password, passwordSalt, hashLength)).toString("hex");
       // Looked up after the hash, so that no other sign-up can come between the look-up and the insert.
       if (repository.findAccountByEmail(email)) throw new AuthError("emailTaken", "That email already has an account.");
-      const account = repository.insertAccount({ email, passwordSalt, passwordHash });
-      exercisesService(database).addReadyMade(account.id);
+      // One transaction, so that an account never exists without its ready-made exercises.
+      const account = database.$client.transaction(() => {
+        const newAccount = repository.insertAccount({ email, passwordSalt, passwordHash });
+        exercisesService(database).addReadyMade(newAccount.id);
+        return newAccount;
+      })();
       return startSession(account);
     },
 
