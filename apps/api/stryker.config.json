@@ -1,0 +1,10 @@
+{
+  "testRunner": "vitest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "json"],
+  "tempDirName": "stryker-tmp",
+  "incremental": true,
+  "concurrency": 4,
+  "thresholds": { "high": 90, "low": 80, "break": 80 },
+  "mutate": ["src/**/*.ts", "!src/**/*.test.ts", "!src/server.ts", "!src/environment.ts", "!src/**/*seed*.ts", "!src/database/**"]
+}
