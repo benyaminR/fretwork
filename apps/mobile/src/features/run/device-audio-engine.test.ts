@@ -258,6 +258,7 @@ describe("the device's audio engine", () => {
     const engine = deviceAudioEngine();
     let buffers = 0;
     engine.listen(() => buffers++)();
+    await jest.advanceTimersByTimeAsync(0);
     mockLibrary.currentTime = 10;
     await jest.advanceTimersByTimeAsync(10_000);
     expect(buffers).toBe(0);
@@ -281,6 +282,12 @@ describe("the device's audio engine", () => {
 
   it("listens to the mic when the test mic file is empty", () => {
     Settings.set({ testMicFile: "" });
+    deviceAudioEngine().listen(() => undefined);
+    expect(mockLibrary.isRecording).toBe(true);
+  });
+
+  it("listens to the mic when the test mic file is not a path", () => {
+    Settings.set({ testMicFile: 1 });
     deviceAudioEngine().listen(() => undefined);
     expect(mockLibrary.isRecording).toBe(true);
   });
