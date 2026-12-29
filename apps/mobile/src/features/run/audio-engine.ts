@@ -16,8 +16,11 @@ export interface AudioEngine {
   now(): number;
   /** A metronome click at `time` on the clock; beat 1 is accented. */
   scheduleClick(time: number, isAccent: boolean): ScheduledSound;
-  /** Plays the track at `uri` from `at` on the clock, at `rate` times its speed with its pitch kept. */
-  startTrack(uri: string, options: { at: number; rate: number }): Promise<PlayingTrack>;
+  /**
+   * Plays a bundled track (the number `require` gives its asset) from `from` seconds into it, sounding at `at` on the
+   * clock, at `rate` times its speed with its pitch kept.
+   */
+  startTrack(track: number, options: { at: number; rate: number; from: number }): Promise<PlayingTrack>;
   /** Hands each buffer the mic hears (float PCM, first channel) to `onBuffer`; returns how to stop listening. */
   listen(onBuffer: (samples: Float32Array, sampleRate: number) => void): () => void;
   /** Asks for the mic the first time; whether it may be used. */

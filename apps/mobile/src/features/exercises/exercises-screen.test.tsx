@@ -136,7 +136,7 @@ describe("ExercisesScreen", () => {
       const tile = await screen.findByRole("button", { name: "Wonderwall" });
       expect(within(tile).getByText("Wonderwall")).toBeOnTheScreen();
       expect(within(tile).getByText("Oasis")).toBeOnTheScreen();
-      expect(within(tile).getByText("4:18 · 100% · 87 BPM")).toBeOnTheScreen();
+      expect(within(tile).getByText("3:55 · 100% · 87 BPM")).toBeOnTheScreen();
     });
 
     it("shows a custom exercise as its name, with its target", async () => {

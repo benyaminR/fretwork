@@ -1,7 +1,7 @@
 // The run while it plays: a thin progress bar, Stop, where it is from and the time left, the beat ticks and the tempo;
 // the exercise in the middle (faded under the count-in's giant number); the floating bar with Restart, Pause and the
 // click; and the dim paused layer.
-import type { Exercise } from "@fretwork/shared";
+import { songs, type Exercise } from "@fretwork/shared";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { SymbolView } from "expo-symbols";
@@ -13,6 +13,9 @@ import { BigFace } from "../../components/exercise-face";
 import { clock } from "../../lib/clock";
 import { RoundButton } from "../../components/round-button";
 import { WideButton } from "../../components/wide-button";
+import { playAlongAt, playAlongClickBpm, resumePoint, songSecondsAt } from "./play-along";
+import { PlayAlongMiddle } from "./play-along-middle";
+import { songTracks } from "./song-tracks";
 import { useRunClock, type RunShown } from "./use-run-clock";
 
 export function PlayingStep({
@@ -29,7 +32,7 @@ export function PlayingStep({
   onAskStop: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp });
+  const run = useRunClock({ bpm, durationSeconds, metronomeOn: exercise.metronomeOn, onTimeUp, ...(exercise.kind === "playAlong" && playAlongClock(exercise)) });
   const { shown, isPaused } = run;
   const progress = (durationSeconds - shown.secondsLeft) / durationSeconds;
   return (
@@ -59,7 +62,9 @@ export function PlayingStep({
       </View>
 
       <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 20, paddingBottom: 110 }}>
-        <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>{exercise.kind === "custom" ? <CustomMiddle exercise={exercise} /> : <BigFace exercise={exercise} />}</View>
+        <View style={{ opacity: shown.isCountIn ? 0.18 : 1 }}>
+          <Middle exercise={exercise} elapsed={shown.elapsed} />
+        </View>
         {shown.isCountIn && !isPaused && <CountIn count={shown.countIn} />}
       </View>
 
@@ -74,6 +79,29 @@ export function PlayingStep({
       {isPaused && <PausedLayer shown={shown} onResume={run.resume} onRestart={run.restart} onStop={onAskStop} />}
     </View>
   );
+}
+
+/**
+ * A play-along's clock: the click at the song's tempo at the speed (unrounded, on the track's beats), the track at the
+ * speed, going on after a pause from beat 1 of its bar, and the screen drawn again when the bar or the chord changes.
+ */
+function playAlongClock({ songId, speedPercent }: Extract<Exercise, { kind: "playAlong" }>) {
+  const song = songs[songId];
+  return {
+    bpm: playAlongClickBpm(song, speedPercent),
+    track: { asset: songTracks[songId], rate: speedPercent / 100 },
+    resumePoint: (elapsed: number) => resumePoint(song, speedPercent, elapsed),
+    elapsedKey: (elapsed: number) => {
+      const at = playAlongAt(song, songSecondsAt(speedPercent, elapsed));
+      return `${at.bar} ${at.chord} ${at.nextChord}`;
+    },
+  };
+}
+
+function Middle({ exercise, elapsed }: { exercise: Exercise; elapsed: number }) {
+  if (exercise.kind === "custom") return <CustomMiddle exercise={exercise} />;
+  if (exercise.kind === "playAlong") return <PlayAlongMiddle exercise={exercise} elapsed={elapsed} />;
+  return <BigFace exercise={exercise} />;
 }
 
 /** Four ticks, beat 1 wider, the one of the beat lit and pulsing with the click (the text colour with the click off). */

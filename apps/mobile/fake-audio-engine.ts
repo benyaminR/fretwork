@@ -1,6 +1,14 @@
 // A fake audio engine for the screen tests, in place of the device's: its clock is Jest's fake clock (in seconds from
-// when it was put in place), and it keeps every click it was asked to play.
+// when it was put in place), and it keeps every click and track it was asked to play.
 import { replaceAudioEngine, type AudioEngine } from "./src/features/run/audio-engine";
+
+export interface FakeTrack {
+  track: number;
+  at: number;
+  rate: number;
+  from: number;
+  isStopped: boolean;
+}
 
 export interface FakeClick {
   time: number;
@@ -13,6 +21,7 @@ export function fakeAudioEngine() {
   const startedAt = Date.now();
   const now = () => (Date.now() - startedAt) / 1000;
   const clicks: FakeClick[] = [];
+  const tracks: FakeTrack[] = [];
   const engine: AudioEngine = {
     now,
     scheduleClick(time, isAccent) {
@@ -20,7 +29,11 @@ export function fakeAudioEngine() {
       clicks.push(click);
       return { cancel: () => void (click.isCancelled = true) };
     },
-    startTrack: async () => ({ stop: () => undefined }),
+    async startTrack(track, options) {
+      const playing = { track, ...options, isStopped: false };
+      tracks.push(playing);
+      return { stop: () => void (playing.isStopped = true) };
+    },
     listen: () => () => undefined,
     askMic: async () => true,
   };
@@ -29,5 +42,7 @@ export function fakeAudioEngine() {
     now,
     /** The clicks that sounded by now: neither cancelled nor still to come. */
     heardClicks: () => clicks.filter((click) => !click.isCancelled && click.time <= now()),
+    /** Every track started, in order, stopped or not. */
+    tracks,
   };
 }

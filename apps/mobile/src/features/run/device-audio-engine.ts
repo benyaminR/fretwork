@@ -1,6 +1,6 @@
 // The audio engine on the device: one react-native-audio-api AudioContext in a playAndRecord session, resumed
 // after it is made, with the click, the track and the mic all on its clock.
-import { AudioContext, AudioManager, AudioRecorder } from "react-native-audio-api";
+import { AudioContext, AudioManager, AudioRecorder, type AudioBuffer } from "react-native-audio-api";
 import type { AudioEngine } from "./audio-engine";
 import { clickTones } from "./metronome";
 
@@ -14,6 +14,8 @@ export function deviceAudioEngine(): AudioEngine {
   const context = new AudioContext();
   void context.resume();
   let recorder: AudioRecorder | undefined;
+  /** Each track decoded once, so that resume and restart start on time. */
+  const decoded = new Map<number, Promise<AudioBuffer>>();
   return {
     now: () => context.currentTime,
 
@@ -30,13 +32,14 @@ export function deviceAudioEngine(): AudioEngine {
       return { cancel: () => gain.disconnect() };
     },
 
-    async startTrack(uri, { at, rate }) {
-      const buffer = await context.decodeAudioData(uri);
+    async startTrack(track, { at, rate, from }) {
+      if (!decoded.has(track)) decoded.set(track, context.decodeAudioData(track));
+      const buffer = await decoded.get(track)!;
       const source = context.createBufferSource({ pitchCorrection: true });
       source.buffer = buffer;
       source.playbackRate.value = rate;
       source.connect(context.destination);
-      source.start(at - source.getLatency());
+      source.start(at - source.getLatency(), from);
       return { stop: () => source.stop() };
     },
 

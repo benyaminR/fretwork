@@ -262,7 +262,7 @@ function KindSettings({ draft, change }: { draft: ExerciseDraft; change: (patch:
                 <Choice
                   key={songId}
                   title={option.title}
-                  detail={`${option.artist} · ${option.bpm} BPM · ${clock(option.lengthSeconds)}${option.capo ? ` · capo ${option.capo}` : ""}`}
+                  detail={`${option.artist} · ${option.bpm} BPM · ${clock(playAlongSeconds(option, 100))}${option.capo ? ` · capo ${option.capo}` : ""}`}
                   isOn={draft.songId === songId}
                   onPress={() => change({ songId })}
                 />

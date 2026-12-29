@@ -1,5 +1,5 @@
 // What an exercise asks you to play: drawn small on its tile, or big on its screen.
-import { songChords, songs, scaleTypeShapes, type Exercise } from "@fretwork/shared";
+import { playAlongSeconds, songChords, songs, scaleTypeShapes, type Exercise } from "@fretwork/shared";
 import { Text, View, useWindowDimensions } from "react-native";
 import { ChordDiagram } from "./chord-diagram";
 import { colors, typography } from "../theme";
@@ -89,7 +89,7 @@ export function BigFace({ exercise }: { exercise: Exercise }) {
             ))}
           </View>
           <Text style={[typography.number(13), { color: colors.muted, textAlign: "center" }]}>
-            {song.bpm} BPM · {song.capo ? `capo ${song.capo}` : "no capo"} · {song.bars.length} bars · {clock(song.lengthSeconds)}
+            {song.bpm} BPM · {song.capo ? `capo ${song.capo}` : "no capo"} · {song.bars.length} bars · {clock(playAlongSeconds(song, 100))}
           </Text>
         </View>
       );
