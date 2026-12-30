@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Fretwork",
+    "slug": "fretwork",
+    "scheme": "fretwork",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E0D0B",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "com.fretwork.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Fretwork listens to your guitar to count changes, check notes and tune."
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      [
+        "react-native-audio-api",
+        {
+          "iosMicrophonePermission": "Fretwork listens to your guitar to count changes, check notes and tune.",
+          "iosBackgroundMode": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

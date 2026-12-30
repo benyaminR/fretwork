@@ -1,0 +1,14 @@
+{
+  "title": "Wonderwall", "artist": "Oasis", "bpm": 87, "capo": 2,
+  "sections": [
+    {"name": "Intro", "energy": 1, "repeat": 2, "chords": "| Em7 | G | Dsus4 | A7sus4 |"},
+    {"name": "Verse", "energy": 2, "repeat": 5, "chords": "| Em7 | G | Dsus4 | A7sus4 |"},
+    {"name": "Pre-chorus", "energy": 2, "chords": "| Cadd9 | Dsus4 | Em7 | Em7 | Cadd9 | Dsus4 | Em7 | Em7 | Cadd9 | Dsus4 | G Dsus4 | Em7 | A7sus4 | A7sus4 |"},
+    {"name": "Chorus", "energy": 3, "repeat": 3, "chords": "| Cadd9 Em7 | G Em7 |"},
+    {"name": "Chorus end", "energy": 3, "chords": "| Cadd9 Em7 | G Em7 | A7sus4 | A7sus4 |"},
+    {"name": "Verse 2", "energy": 2, "repeat": 2, "chords": "| Em7 | G | Dsus4 | A7sus4 |"},
+    {"name": "Pre-chorus 2", "energy": 2, "chords": "| Cadd9 | Dsus4 | Em7 | Em7 | Cadd9 | Dsus4 | Em7 | Em7 | Cadd9 | Dsus4 | G Dsus4 | Em7 | A7sus4 | A7sus4 |"},
+    {"name": "Last chorus", "energy": 3, "repeat": 2, "chords": "| Cadd9 Em7 | G Em7 |"},
+    {"name": "Last chorus end", "energy": 3, "chords": "| Cadd9 Em7 | G Em7 | A7sus4 | A7sus4 |"}
+  ]
+}

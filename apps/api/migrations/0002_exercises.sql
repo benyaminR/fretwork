@@ -1,0 +1,20 @@
+CREATE TABLE `exercises` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`account_id` integer NOT NULL,
+	`kind` text NOT NULL,
+	`name` text NOT NULL,
+	`duration_seconds` integer,
+	`bpm` integer,
+	`metronome_on` integer NOT NULL,
+	`detection_on` integer,
+	`target` integer,
+	`unit` text,
+	`chord_a` text,
+	`chord_b` text,
+	`root` text,
+	`scale_type` text,
+	`song_id` text,
+	`speed_percent` integer,
+	`note` text,
+	FOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE cascade
+);

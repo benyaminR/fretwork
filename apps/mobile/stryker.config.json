@@ -1,0 +1,13 @@
+{
+  "testRunner": "jest",
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "json"],
+  "tempDirName": "stryker-tmp",
+  "ignorePatterns": ["ios", "android", ".expo"],
+  "incremental": true,
+  "concurrency": 4,
+  "thresholds": { "high": 90, "low": 80, "break": 80 },
+  "mutate": ["src/**/*.ts", "!src/**/*.test.ts", "!src/theme.ts"],
+  "mutator": { "excludedMutations": ["StringLiteral"] },
+  "jest": { "enableFindRelatedTests": false, "config": { "testEnvironment": "<rootDir>/stryker-environment.cjs" } }
+}
